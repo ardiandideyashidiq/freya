@@ -1,6 +1,7 @@
 mod cli;
 mod core;
 mod mcp;
+mod setup;
 mod units;
 
 use std::ffi::OsString;
@@ -17,7 +18,12 @@ fn main() -> ExitCode {
             if command == "mcp" {
                 return mcp::run();
             }
-            match units::dispatch(command, sub) {
+            let dispatched = if command == "setup" {
+                setup::run(sub)
+            } else {
+                units::dispatch(command, sub)
+            };
+            match dispatched {
                 Some(code) => code,
                 None => {
                     eprintln!("freya {command}: invalid arguments (try `freya {command} --help`)");

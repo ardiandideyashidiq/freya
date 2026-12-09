@@ -37,4 +37,8 @@ pub fn command() -> Command {
         .subcommand(sub("blobs", "vendor blob closure over DT_NEEDED"))
         .subcommand(sub("info", "device identity across partitions"))
         .subcommand(Command::new("mcp").about("run local stdio MCP server"))
+        .subcommand(sub(
+            "setup",
+            "auto-configure freya MCP for local coding agents",
+        ))
 }
