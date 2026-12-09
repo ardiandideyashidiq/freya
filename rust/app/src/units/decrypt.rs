@@ -197,7 +197,7 @@ pub fn try_all(blob: &[u8], key: Option<&[u8]>) -> Vec<DecResult> {
     out
 }
 
-fn decode_hex(s: &str) -> Result<Vec<u8>, String> {
+pub fn decode_hex(s: &str) -> Result<Vec<u8>, String> {
     let s = s.trim();
     if !s.len().is_multiple_of(2) {
         return Err("non-hexadecimal number found in fromhex() arg".to_owned());

@@ -36,4 +36,5 @@ pub fn command() -> Command {
         .subcommand(sub("hals", "vendor HALs and the binaries serving them"))
         .subcommand(sub("blobs", "vendor blob closure over DT_NEEDED"))
         .subcommand(sub("info", "device identity across partitions"))
+        .subcommand(Command::new("mcp").about("run local stdio MCP server"))
 }

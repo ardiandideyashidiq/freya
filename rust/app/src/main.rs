@@ -1,5 +1,6 @@
 mod cli;
 mod core;
+mod mcp;
 mod units;
 
 use std::ffi::OsString;
@@ -13,6 +14,9 @@ fn main() -> ExitCode {
                 eprintln!("freya: a subcommand is required (try --help)");
                 return ExitCode::from(2);
             };
+            if command == "mcp" {
+                return mcp::run();
+            }
             match units::dispatch(command, sub) {
                 Some(code) => code,
                 None => {

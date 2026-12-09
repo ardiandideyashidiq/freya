@@ -7,7 +7,7 @@ use clap::ArgMatches;
 
 use crate::core::native;
 
-fn contains_ignore_ascii_case(hay: &[u8], needle: &[u8]) -> bool {
+pub fn contains_ignore_ascii_case(hay: &[u8], needle: &[u8]) -> bool {
     if needle.is_empty() {
         return true;
     }

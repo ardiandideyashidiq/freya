@@ -201,7 +201,7 @@ pub fn sections(dump: &str, groups: &[Group]) -> SectionsOut {
     (out, shared, total)
 }
 
-fn hal_groups(dump: &str) -> (Vec<Group>, Vec<String>) {
+pub fn hal_groups(dump: &str) -> (Vec<Group>, Vec<String>) {
     let svcs = hals::services(dump);
     struct Entry {
         names: Vec<String>,

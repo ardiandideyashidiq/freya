@@ -1,16 +1,16 @@
-mod blobs;
-mod bringup;
-mod decrypt;
-mod dts;
-mod hals;
-mod hunt;
-mod ident;
-mod info;
-mod lk;
-mod mods;
-mod panel;
-mod scan;
-mod strings;
+pub mod blobs;
+pub mod bringup;
+pub mod decrypt;
+pub mod dts;
+pub mod hals;
+pub mod hunt;
+pub mod ident;
+pub mod info;
+pub mod lk;
+pub mod mods;
+pub mod panel;
+pub mod scan;
+pub mod strings;
 
 use std::process::ExitCode;
 

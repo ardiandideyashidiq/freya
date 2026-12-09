@@ -19,8 +19,11 @@ ecb = "0.1"
 object = { version = "0.36", default-features = false, features = ["read_core", "elf"] }
 quick-xml = "0.37"
 rayon = "1"
+rmcp = { version = "0.15", features = ["server", "transport-io", "macros"] }
+schemars = "1"
 serde = { version = "1", features = ["derive"] }
 serde_json = "1"
+tokio = { version = "1", features = ["rt-multi-thread", "macros", "io-std"] }
 yaxpeax-arch = "0.3"
 yaxpeax-arm = "0.3"
 
