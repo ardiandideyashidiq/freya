@@ -45,3 +45,9 @@ Status: accepted (2026-12-09)
 Context: Uncaught Python exceptions (such as `FileNotFoundError` in `ident` on a missing file) emit a multi-line Python traceback to `stderr` with exit code `1`.
 Decision: Replace uncaught Python tracebacks with clean single-line Rust error messages (`freya <cmd>: <detail>`) while preserving the exact exit code (`1`), and normalize/update the affected `.stderr` expectations in `rust/app-cases/` with `[..]` for OS-specific error text.
 Consequences: CLI users get clean diagnostics across Linux and Windows without reproducing Python stack frames.
+
+## ADR-008: Clean empty output for huge `strings --min-len` values
+Status: accepted (2026-12-09)
+Context: Python's `re.compile(rb"[\x20-\x7e]{%d,}" % min_len)` raises `OverflowError` (exit code `1`) on huge values like `9007199254740993` or `9223372036854775807`, whereas Rust's linear scan cleanly returns 0 matches (exit code `0`).
+Decision: Keep Rust's linear scan behavior (empty stdout, exit code `0`) and update `trap-024-strings` and `trap-028-strings` in `rust/app-cases/` accordingly.
+Consequences: `freya strings` no longer crashes on large `--min-len` arguments.

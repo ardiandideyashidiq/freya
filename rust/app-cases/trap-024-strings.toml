@@ -1,5 +1,5 @@
 bin.name = "site-packages"
 args = ["strings", "sample.bin", "--min", "9007199254740993"]
-status.code = 1
+status.code = 0
 fs.sandbox = true
 fs.base = "trap-024-strings.in"

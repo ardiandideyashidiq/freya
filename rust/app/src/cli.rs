@@ -33,5 +33,11 @@ pub fn command() -> Command {
         .subcommand(passthrough_subcommand("hals"))
         .subcommand(passthrough_subcommand("blobs"))
         .subcommand(passthrough_subcommand("dts"))
+        .subcommand(passthrough_subcommand("lk"))
+        .subcommand(passthrough_subcommand("bringup"))
+        .subcommand(passthrough_subcommand("decrypt"))
+        .subcommand(passthrough_subcommand("strings"))
+        .subcommand(passthrough_subcommand("hunt"))
+        .subcommand(passthrough_subcommand("panel"))
         .arg(rest())
 }

@@ -11,6 +11,7 @@ See [DECISIONS.md](DECISIONS.md):
 - ADR-005: Targets & Toolchain
 - ADR-006: Checkpoints & Cutover
 - ADR-007: Clean Rust error messages instead of Python tracebacks
+- ADR-008: Clean empty output for huge `strings --min-len` values
 
 ## Research
 - `capstone`: done -> [research/capstone.md](research/capstone.md)
@@ -38,12 +39,12 @@ See [DECISIONS.md](DECISIONS.md):
 ### Batch 3
 | Unit / Command | State | Notes |
 | --- | --- | --- |
-| `lk` | open | MTK LK/bl2_ext images and panel init tables |
-| `bringup` | open | Kernel config + symtab for GKI bringup |
-| `decrypt` | open | Blob decryption (`pycryptodome` -> RustCrypto) |
-| `hunt` | open | Static crypto analysis of ELFs |
-| `strings` | open | Filtered ASCII strings of an ELF |
-| `panel` | open | Trace panel `.ko` function (`capstone` -> Rust) |
+| `lk` | done (2026-12-09) | MTK LK/bl2_ext images and panel init tables; 1 unit test passing |
+| `bringup` | done (2026-12-09) | Kernel config + symtab for GKI bringup |
+| `decrypt` | done (2026-12-09) | Blob decryption (RustCrypto AES + RC4); 1 unit test passing |
+| `hunt` | done (2026-12-09) | Static crypto analysis of ELFs (`yaxpeax-arm` + `object`); 1 unit test passing |
+| `strings` | done (2026-12-09) | Filtered ASCII strings of an ELF; replay passing |
+| `panel` | done (2026-12-09) | Trace panel `.ko` function (`yaxpeax-arm` + `object`); 1 unit test passing |
 
 ## Open Questions
 None.
