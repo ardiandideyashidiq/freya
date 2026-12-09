@@ -1,0 +1,124 @@
+# freya
+
+RE toolkit for Transsion (itel / Tecno / Infinix) firmware dumps, built for
+your own device and your own dump. Two jobs.
+
+```
+                      YOUR DUMP
+                          |
+        +-----------------+-----------------+
+        |                                   |
+   KERNEL LAYER                        ASSET LAYER
+   no public source                    AES-wrapped vendor
+   for Transsion GKI                   blobs (.xenc, mnn)
+        |                                   |
+   bootRE/boot.elf  ---+               vendor/lib64/*.so
+   bootRE/ikconfig  ---|                     |
+        |              |               hunt.analyze()
+   freya bringup        |              finds EVP call site,
+   kallsyms + KMI       |              names cipher, pins
+   config report         |             down key origin
+        |              |                     |
+        +------ what a vendor module    static / runtime / indirect
+                can safely touch              |
+                                         freya decrypt
+                                         once a key is known
+```
+
+A small C core (`native/fast.c`) carries the hot loops, entropy, xor,
+substring search, so a multi GB dump still scans fast. Without a compiler
+freya drops to a pure python fallback and keeps working, just slower.
+
+## install
+
+```sh
+pip install -r requirements.txt
+sh native/build.sh          builds native/fast.dll, or .so, or .dylib
+python tests/test_smoke.py  7 checks, no dump required
+```
+
+## kernel bringup
+
+Transsion devices ship a GKI kernel with no matching public source tree.
+`/proc/kallsyms` on the device is usually scrambled or empty, and the dump
+tool's own `bootRE/kernel_kallsyms.txt` is routinely a 0 byte placeholder.
+What survives almost every time is `bootRE/boot.elf`, a vmlinux rebuilt
+from Image.gz, and its `.symtab` is untouched because kptr_restrict hides
+the *runtime* table, not link-time symbols.
+
+```sh
+python -m freya bringup dump/bootRE/ikconfig dump/bootRE/boot.elf --hooks
+```
+
+This prints the toolchain, whether LTO/CFI are on, how strict the KMI
+boundary is, and writes a kallsyms-format symbol file straight off the
+ELF (loads into IDA, Ghidra, gdb) even on a device that never exposed one.
+`--hooks` lists every `trace_android_vh_*` / `rvh_*` compiled into that
+build, the only legal attach points for a closed vendor module under GKI.
+A `vh` hook runs atomic and must not sleep, an `rvh` hook may sleep. Check
+this list before assuming a code path is safe for a vendor hook to block.
+
+On the itel RS4 dump this recovered 142843 named symbols out of a kernel
+whose kallsyms file was empty, no decompile needed to get there.
+
+## asset layer
+
+```sh
+python -m freya scan /path/to/dump --encrypted-only   map encrypted blobs
+python -m freya ident PowerXtendConfig.xenc            identify one file
+python -m freya hunt  system/lib64/libPowerStretch_base.so   crawl the EVP sites
+python -m freya strings libPowerStretch_base.so -f lucid     grep its strings
+python -m freya decrypt config.xenc -F xenc -k <hexkey> --iv <hexiv>
+```
+
+Transsion vendor libs statically link BoringSSL and decrypt through the
+EVP interface. `hunt` walks `.text` for every `EVP_*Init_ex` call, names
+the cipher, and classifies where the key came from.
+
+| key source | meaning |
+|------------|---------|
+| `static`   | key bytes sit in the ELF, freya prints them |
+| `runtime`  | key built on the stack or read from a device file, not in the dump |
+| `indirect` | key arrives through a register the backtrace cannot pin |
+
+`hunt` reads the EVP call per the BoringSSL ABI and backtraces x3/x4,
+adrp+add resolves to a static pointer, add sp,# means the value got
+built on the stack at runtime.
+
+```
+x0 ctx   x1 cipher   x2 engine   x3 key   x4 iv   w5 enc/dec
+  |         |                      |       |
+  v         v                      v       v
+EVP_CipherInit_ex(ctx, EVP_aes_128_cbc(), NULL, key, iv, -1)
+                                            ^       ^
+                               adrp+add -> static, found in the ELF
+                               add sp,# -> runtime, built on the stack
+```
+
+On this dump `libPowerStretch_base.so` decrypts `.xenc` with AES-128-CBC
+and a `runtime` key pulled from a device file. That key is not recoverable
+from a static dump, full stop, and freya reports exactly that instead of
+faking a result. It still hands back the string leads found at the call
+site so the next step (pulling the key off a live device) has a target.
+
+## known Transsion formats
+
+| what | envelope | cipher |
+|------|----------|--------|
+| `*.xenc` (lucid/PowerXtend) | none | AES-128-CBC, device key |
+| `*_encry.mnn` (easypic AI models) | 0x30 byte header, then ciphertext | AES, key TBD |
+
+## layout
+
+```
+freya/      ident, scan, hunt, decrypt, verify, bringup, native, cli
+native/     fast.c + build.sh
+tests/      self-contained smoke checks
+```
+
+## scope
+
+Interoperability and defensive RE on firmware you own. Helping Transsion
+bringup engineers get a symbol table and a KMI picture out of a kernel
+with no public source is squarely in scope. A device-derived key stays
+device-derived, freya never invents one to pretend otherwise.
