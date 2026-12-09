@@ -1,10 +1,12 @@
 use std::collections::{BTreeMap, BTreeSet};
 use std::ffi::OsString;
 use std::fs;
+use std::io::{self, BufWriter, Write};
 use std::path::Path;
 use std::process::ExitCode;
 
 use clap::ArgMatches;
+use rayon::prelude::*;
 
 use crate::core::native;
 
@@ -88,7 +90,7 @@ fn walk_ko(dir: &Path, out: &mut Vec<std::path::PathBuf>) {
 pub fn scan(root: &str) -> Vec<Module> {
     let mut paths = Vec::new();
     walk_ko(Path::new(root), &mut paths);
-    let mut out: Vec<Module> = paths.iter().map(|p| modinfo(p)).collect();
+    let mut out: Vec<Module> = paths.par_iter().map(|p| modinfo(p)).collect();
     out.sort_by(|a, b| a.name.cmp(&b.name));
     out
 }
@@ -131,26 +133,29 @@ pub fn run(matches: &ArgMatches) -> Option<ExitCode> {
 
     let found = scan(&dir);
     let magics: BTreeSet<&str> = found.iter().map(|m| m.vermagic.as_str()).collect();
+    let mut out = BufWriter::new(io::stdout().lock());
     for magic in magics {
         let count = found.iter().filter(|m| m.vermagic == magic).count();
-        println!("vermagic {magic}  ({count} modules)");
+        let _ = writeln!(out, "vermagic {magic}  ({count} modules)");
     }
-    println!();
+    let _ = writeln!(out);
     for m in &found {
         if fw && m.firmware.is_empty() {
             continue;
         }
-        println!("{}", format!("{}  {}", m.name, m.description).trim_end());
+        let line = format!("{}  {}", m.name, m.description);
+        let _ = writeln!(out, "{}", line.trim_end());
         if !m.compats.is_empty() {
-            println!("    of:  {}", m.compats.join(" "));
+            let _ = writeln!(out, "    of:  {}", m.compats.join(" "));
         }
         if !m.firmware.is_empty() {
-            println!("    fw:  {}", m.firmware.join(" "));
+            let _ = writeln!(out, "    fw:  {}", m.firmware.join(" "));
         }
         if !m.depends.is_empty() && !fw {
-            println!("    dep: {}", m.depends.join(" "));
+            let _ = writeln!(out, "    dep: {}", m.depends.join(" "));
         }
     }
+    let _ = out.flush();
     Some(ExitCode::SUCCESS)
 }
 

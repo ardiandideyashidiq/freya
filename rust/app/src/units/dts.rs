@@ -1,10 +1,11 @@
 use std::collections::{BTreeMap, HashSet};
 use std::ffi::OsString;
 use std::fs;
-use std::path::Path;
+use std::path::{Path, PathBuf};
 use std::process::{Command, ExitCode};
 
 use clap::ArgMatches;
+use rayon::prelude::*;
 
 use crate::core::native;
 
@@ -35,7 +36,7 @@ pub fn decompile(dtb_path: &str) -> Result<String, String> {
     Ok(dts_path)
 }
 
-fn walk_bindings(dir: &Path, out: &mut HashSet<String>) {
+fn collect_binding_paths(dir: &Path, out: &mut Vec<PathBuf>) {
     let Ok(entries) = fs::read_dir(dir) else {
         return;
     };
@@ -45,15 +46,14 @@ fn walk_bindings(dir: &Path, out: &mut HashSet<String>) {
             continue;
         };
         if ft.is_dir() {
-            walk_bindings(&path, out);
+            collect_binding_paths(&path, out);
         } else if ft.is_file()
             && matches!(
                 path.extension().and_then(|e| e.to_str()),
                 Some("yaml" | "txt")
             )
-            && let Ok(bytes) = fs::read(&path)
         {
-            out.extend(native::compat_tokens(&bytes));
+            out.push(path);
         }
     }
 }
@@ -66,8 +66,13 @@ pub fn mainline_compatibles(linux_tree: &str) -> Result<HashSet<String>, String>
     if !root.is_dir() {
         return Err(format!("{}: not a Linux source tree", root.display()));
     }
-    let mut out = HashSet::new();
-    walk_bindings(&root, &mut out);
+    let mut paths = Vec::new();
+    collect_binding_paths(&root, &mut paths);
+    let out: HashSet<String> = paths
+        .par_iter()
+        .filter_map(|p| fs::read(p).ok())
+        .flat_map_iter(|bytes| native::compat_tokens(&bytes))
+        .collect();
     Ok(out)
 }
 

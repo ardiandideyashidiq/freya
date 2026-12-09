@@ -1,6 +1,7 @@
 use std::ffi::OsString;
 use std::fmt;
 use std::fs;
+use std::io::{self, BufWriter, Write};
 use std::process::ExitCode;
 
 use clap::ArgMatches;
@@ -138,6 +139,25 @@ fn parse_entry(data: &[u8], off: usize) -> Option<Cmd> {
     Some(Cmd { cmd, data: val })
 }
 
+fn valid_entry_cmd(data: &[u8], off: usize) -> Option<u32> {
+    if off + ENTRY > data.len() {
+        return None;
+    }
+    let cmd = u32::from_le_bytes([data[off], data[off + 1], data[off + 2], data[off + 3]]);
+    let n = data[off + 4] as usize;
+    let used = if (0xfffa..0xffff).contains(&cmd) {
+        5
+    } else if cmd <= 0xff && n <= MAX_PARAMS && (cmd != 0 || n != 0) {
+        5 + n
+    } else {
+        return None;
+    };
+    if data[off + used..off + ENTRY].iter().any(|&b| b != 0) {
+        return None;
+    }
+    Some(cmd)
+}
+
 pub fn lcm_tables(data: &[u8], min_cmds: usize) -> Vec<Table> {
     let mut out = Vec::new();
     if data.len() < ENTRY {
@@ -153,16 +173,23 @@ pub fn lcm_tables(data: &[u8], min_cmds: usize) -> Vec<Table> {
             off += 4;
             continue;
         }
-        let mut cmds = Vec::new();
+        let mut count = 0;
+        let mut has_low_cmd = false;
         let mut p = off;
-        while let Some(c) = parse_entry(data, p) {
-            if c.cmd == END {
+        while let Some(cmd) = valid_entry_cmd(data, p) {
+            if cmd == END {
                 break;
             }
-            cmds.push(c);
+            if cmd <= 0xff {
+                has_low_cmd = true;
+            }
+            count += 1;
             p += ENTRY;
         }
-        if cmds.len() >= min_cmds && cmds.iter().any(|c| c.cmd <= 0xff) {
+        if count >= min_cmds && has_low_cmd {
+            let cmds = (0..count)
+                .filter_map(|i| parse_entry(data, off + i * ENTRY))
+                .collect();
             out.push(Table { offset: off, cmds });
             off = p;
         } else {
@@ -203,16 +230,21 @@ pub fn run(matches: &ArgMatches) -> Option<ExitCode> {
         }
     };
     let ps = parts(&data);
+    let mut out = BufWriter::new(io::stdout().lock());
     for p in &ps {
-        println!("{p}");
+        let _ = writeln!(out, "{p}");
     }
     if ps.is_empty() {
-        println!("no MTK image header (0x58881688), scanning the whole file");
+        let _ = writeln!(
+            out,
+            "no MTK image header (0x58881688), scanning the whole file"
+        );
     }
     let tables = lcm_tables(&data, 8);
     for t in &tables {
-        println!();
-        println!(
+        let _ = writeln!(out);
+        let _ = writeln!(
+            out,
             "LCM_setting_table @ {:#x} in {}, {} entries",
             t.offset,
             owner(&ps, t.offset),
@@ -220,13 +252,14 @@ pub fn run(matches: &ArgMatches) -> Option<ExitCode> {
         );
         if !summary {
             for c in &t.cmds {
-                println!("  {c}");
+                let _ = writeln!(out, "  {c}");
             }
         }
     }
     if tables.is_empty() {
-        println!("no LCM_setting_table found");
+        let _ = writeln!(out, "no LCM_setting_table found");
     }
+    let _ = out.flush();
     Some(ExitCode::SUCCESS)
 }
 

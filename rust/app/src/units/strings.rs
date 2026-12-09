@@ -1,22 +1,18 @@
 use std::ffi::OsString;
 use std::fs;
+use std::io::{self, BufWriter, Write};
 use std::process::ExitCode;
 
 use clap::ArgMatches;
 
 use crate::core::native;
 
-pub fn strings(path: &str, pattern: &str, min_len: usize) -> Result<Vec<(usize, String)>, String> {
-    let data = fs::read(path).map_err(|e| format!("{path}: {e}"))?;
-    let needle = pattern.to_ascii_lowercase();
-    let mut out = Vec::new();
-    for (off, len) in native::strings(&data, min_len) {
-        let s = std::str::from_utf8(&data[off..off + len]).unwrap_or("");
-        if needle.is_empty() || s.to_ascii_lowercase().contains(&needle) {
-            out.push((off, s.to_owned()));
-        }
+fn contains_ignore_ascii_case(hay: &[u8], needle: &[u8]) -> bool {
+    if needle.is_empty() {
+        return true;
     }
-    Ok(out)
+    hay.windows(needle.len())
+        .any(|w| w.eq_ignore_ascii_case(needle))
 }
 
 pub fn run(matches: &ArgMatches) -> Option<ExitCode> {
@@ -62,16 +58,23 @@ pub fn run(matches: &ArgMatches) -> Option<ExitCode> {
     }
     let elf = elf?;
 
-    match strings(&elf, &filter, min_len) {
-        Ok(rows) => {
-            for (off, s) in rows {
-                println!("{off:#010x}  {s}");
-            }
-            Some(ExitCode::SUCCESS)
-        }
+    let data = match fs::read(&elf) {
+        Ok(d) => d,
         Err(e) => {
-            eprintln!("freya strings: {e}");
-            Some(ExitCode::from(1))
+            eprintln!("freya strings: {elf}: {e}");
+            return Some(ExitCode::from(1));
+        }
+    };
+    let needle = filter.as_bytes();
+    let mut out = BufWriter::new(io::stdout().lock());
+    for (off, len) in native::strings(&data, min_len) {
+        let slice = &data[off..off + len];
+        if contains_ignore_ascii_case(slice, needle)
+            && let Ok(s) = std::str::from_utf8(slice)
+        {
+            let _ = writeln!(out, "{off:#010x}  {s}");
         }
     }
+    let _ = out.flush();
+    Some(ExitCode::SUCCESS)
 }

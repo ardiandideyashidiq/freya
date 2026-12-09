@@ -1,10 +1,11 @@
 use std::ffi::OsString;
 use std::fs::{self, File};
-use std::io::Read;
+use std::io::{self, BufWriter, Read, Write};
 use std::path::Path;
 use std::process::ExitCode;
 
 use clap::ArgMatches;
+use rayon::prelude::*;
 use serde::Serialize;
 
 use super::ident;
@@ -80,23 +81,27 @@ pub fn scan(root: &str, min_size: u64) -> Vec<Record> {
     let mut todo = Vec::new();
     walk_files(root_path, root_path, min_size, &mut todo);
 
-    todo.into_iter()
-        .filter_map(|(full, rel, size)| {
-            let fh = File::open(&full).ok()?;
-            let mut head = Vec::with_capacity(SNIFF_LEN as usize);
-            fh.take(SNIFF_LEN).read_to_end(&mut head).ok()?;
-            let info = ident::classify(&head, &rel);
-            let entropy = (info.entropy * 1000.0).round() / 1000.0;
-            let encrypted = info.likely_encrypted() || info.label.starts_with("transsion");
-            Some(Record {
-                path: rel,
-                label: info.label,
-                size,
-                entropy,
-                encrypted,
-                note: info.note,
-            })
-        })
+    todo.into_par_iter()
+        .map_init(
+            || Vec::with_capacity(SNIFF_LEN as usize),
+            |head, (full, rel, size)| {
+                let fh = File::open(&full).ok()?;
+                head.clear();
+                fh.take(SNIFF_LEN).read_to_end(head).ok()?;
+                let info = ident::classify(head, &rel);
+                let entropy = (info.entropy * 1000.0).round() / 1000.0;
+                let encrypted = info.likely_encrypted() || info.label.starts_with("transsion");
+                Some(Record {
+                    path: rel,
+                    label: info.label,
+                    size,
+                    entropy,
+                    encrypted,
+                    note: info.note,
+                })
+            },
+        )
+        .flatten()
         .collect()
 }
 
@@ -166,6 +171,7 @@ pub fn run(matches: &ArgMatches) -> Option<ExitCode> {
         })
     });
 
+    let mut out = BufWriter::new(io::stdout().lock());
     for r in &records {
         let flag = if r.encrypted { "ENC" } else { "   " };
         let note_suffix = if r.note.is_empty() {
@@ -173,11 +179,13 @@ pub fn run(matches: &ArgMatches) -> Option<ExitCode> {
         } else {
             format!("  # {}", r.note)
         };
-        println!(
+        let _ = writeln!(
+            out,
             "{flag} {:5.2} {:>12} {:<20} {}{note_suffix}",
             r.entropy, r.size, r.label, r.path
         );
     }
+    let _ = out.flush();
     eprintln!();
     eprintln!(
         "{enc_count} encrypted candidate(s), {total_files} file(s), {libs_count} ELF(s). Run `freya hunt` on the vendor libraries."
