@@ -14,7 +14,7 @@ import re
 import struct
 from collections import Counter
 
-_DIR = os.path.join(os.path.dirname(os.path.dirname(__file__)), "native")
+_DIR = os.path.join(os.path.dirname(os.path.dirname(os.path.dirname(__file__))), "native")
 _NAMES = ("fast.dll", "libfast.so", "libfast.dylib")
 
 _lib = None
