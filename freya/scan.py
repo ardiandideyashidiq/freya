@@ -13,6 +13,7 @@ Output is a list of records. The CLI renders them as a table or JSON.
 from __future__ import annotations
 
 import os
+from concurrent.futures import ThreadPoolExecutor
 from dataclasses import dataclass, asdict
 
 from . import ident
@@ -39,7 +40,7 @@ def _sniff(path: str) -> bytes:
 
 
 def scan(root: str, min_size: int = 64) -> list[Record]:
-    out: list[Record] = []
+    todo: list[tuple[str, str, int]] = []
     for dirpath, dirnames, filenames in os.walk(root):
         dirnames[:] = [d for d in dirnames if d not in _SKIP_DIRS]
         for name in filenames:
@@ -54,15 +55,21 @@ def scan(root: str, min_size: int = 64) -> list[Record]:
             rel = os.path.relpath(full, root).replace("\\", "/")
             if ext in _SKIP_EXT and not (name.endswith("_encry.mnn") or ext == ".xenc"):
                 continue
-            try:
-                head = _sniff(full)
-            except OSError:
-                continue
-            info = ident.classify(head, rel)
-            out.append(Record(rel, info.label, size, round(info.entropy, 3),
-                              info.likely_encrypted or info.label.startswith("transsion"),
-                              info.note))
-    return out
+            todo.append((full, rel, size))
+    with ThreadPoolExecutor() as pool:     # header reads release the GIL
+        records = pool.map(_record, todo)
+        return [r for r in records if r]
+
+
+def _record(item: tuple[str, str, int]) -> Record | None:
+    full, rel, size = item
+    try:
+        head = _sniff(full)
+    except OSError:
+        return None
+    info = ident.classify(head, rel)
+    return Record(rel, info.label, size, round(info.entropy, 3),
+                  info.likely_encrypted or info.label.startswith("transsion"), info.note)
 
 
 def crypto_libs(records: list[Record]) -> list[Record]:

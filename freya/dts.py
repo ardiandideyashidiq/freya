@@ -8,7 +8,10 @@ from __future__ import annotations
 import os
 import re
 import subprocess
+from concurrent.futures import ThreadPoolExecutor
 from dataclasses import dataclass
+
+from . import native
 
 _COMPAT = re.compile(r'compatible\s*=\s*((?:"[^"]*"\s*,?\s*)+);')
 
@@ -27,21 +30,21 @@ def decompile(dtb_path: str, dts_path: str | None = None) -> str:
     return dts_path
 
 
-_BINDING_COMPAT = re.compile(rb"[a-z0-9][a-z0-9-]*,[a-z0-9][a-z0-9.+_-]*")
-
-
 def mainline_compatibles(linux_tree: str) -> set[str]:
     """Every vendor,name token under Documentation/devicetree/bindings of a Linux tree."""
     root = os.path.join(linux_tree, "Documentation", "devicetree", "bindings")
     if not os.path.isdir(root):
         raise FileNotFoundError(f"{root}: not a Linux source tree")
-    out: set[str] = set()
-    for dirpath, _, files in os.walk(root):
-        for f in files:
-            if f.endswith((".yaml", ".txt")):
-                with open(os.path.join(dirpath, f), "rb") as fh:
-                    out.update(m.decode() for m in _BINDING_COMPAT.findall(fh.read()))
-    return out
+    paths = [os.path.join(d, f) for d, _, files in os.walk(root)
+             for f in files if f.endswith((".yaml", ".txt"))]
+    with ThreadPoolExecutor() as pool:     # ~6500 small files, reads release the GIL
+        blobs = pool.map(_read, paths)
+        return {t for b in blobs for t in native.compat_tokens(b)}
+
+
+def _read(path: str) -> bytes:
+    with open(path, "rb") as fh:
+        return fh.read()
 
 
 def compatibles(dts_path: str) -> list[Compat]:

@@ -3,7 +3,10 @@
 from __future__ import annotations
 
 import os
+from concurrent.futures import ThreadPoolExecutor
 from dataclasses import dataclass, field
+
+from . import native
 
 
 @dataclass
@@ -18,10 +21,8 @@ class Module:
 
 
 def modinfo(path: str) -> Module:
-    from elftools.elf.elffile import ELFFile
     with open(path, "rb") as fh:
-        sec = ELFFile(fh).get_section_by_name(".modinfo")
-        raw = sec.data() if sec else b""
+        raw = native.elf_section(fh.read(), ".modinfo") or b""
     return parse(raw, Module(os.path.basename(path)[:-3], path))
 
 
@@ -47,10 +48,9 @@ def parse(raw: bytes, mod: Module) -> Module:
 
 
 def scan(root: str) -> list[Module]:
-    out = []
-    for dirpath, _, files in os.walk(root):
-        out += [modinfo(os.path.join(dirpath, f)) for f in files if f.endswith(".ko")]
-    return sorted(out, key=lambda m: m.name)
+    paths = [os.path.join(d, f) for d, _, files in os.walk(root) for f in files if f.endswith(".ko")]
+    with ThreadPoolExecutor() as pool:     # file reads release the GIL
+        return sorted(pool.map(modinfo, paths), key=lambda m: m.name)
 
 
 def by_compat(mods: list[Module]) -> dict[str, list[str]]:

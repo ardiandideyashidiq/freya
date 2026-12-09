@@ -118,6 +118,30 @@ def test_dts_mainline_compatibles():
         assert "tran,usb_switch" not in dts.mainline_compatibles(root)
 
 
+def test_compat_tokens_native_matches_fallback():
+    buf = b'const: ti,tps65132 "mediatek,mt6789-afe", Xa,b ,c d,-e mtk_x,y -q,r k-1,a.b+c_d'
+    want = ["ti,tps65132", "mediatek,mt6789-afe", "a,b", "x,y", "q,r", "k-1,a.b+c_d"]
+    have = native.HAVE_NATIVE
+    try:
+        for flag in {have, False}:
+            native.HAVE_NATIVE = flag
+            assert native.compat_tokens(buf) == want, flag
+    finally:
+        native.HAVE_NATIVE = have
+
+
+def test_strings_native_matches_fallback():
+    buf = b"\x00abcdefg\x01hi\tjklmnop\nqrstuvw" + b"x" * 5000 + b"\xff"
+    want = [(1, 7), (12, 7), (20, 5007)]
+    have = native.HAVE_NATIVE
+    try:
+        for flag in {have, False}:
+            native.HAVE_NATIVE = flag
+            assert native.strings(buf, 6) == want, flag
+    finally:
+        native.HAVE_NATIVE = have
+
+
 def test_mods_parse_modinfo():
     from freya import mods
     raw = b"\0".join([

@@ -8,11 +8,12 @@ and the itel RS4 result.
 """
 from __future__ import annotations
 
-import re
 import struct
 from dataclasses import dataclass, field
 
 from capstone import Cs, CS_ARCH_ARM64, CS_MODE_LITTLE_ENDIAN
+
+from . import native
 
 # EVP_<cipher> helper -> (bits, mode). add a row when a new cipher turns up.
 _CIPHERS = {
@@ -178,9 +179,8 @@ def _printable(b: bytes) -> bool:
 
 def strings(path: str, pattern: str = "", min_len: int = 6) -> list[tuple[int, str]]:
     """ASCII strings in a file, optionally filtered by a substring."""
-    data = open(path, "rb").read()
-    rx = re.compile(rb"[\x20-\x7e]{%d,}" % min_len)
+    with open(path, "rb") as fh:
+        data = fh.read()
     needle = pattern.lower().encode()
-    return [(m.start(), m.group().decode("ascii"))
-            for m in rx.finditer(data)
-            if not needle or needle in m.group().lower()]
+    hits = ((off, data[off:off + n]) for off, n in native.strings(data, min_len))
+    return [(off, s.decode("ascii")) for off, s in hits if not needle or needle in s.lower()]

@@ -5,6 +5,8 @@ from __future__ import annotations
 import struct
 from dataclasses import dataclass
 
+from . import native
+
 MTK_MAGIC = 0x58881688
 HDR_SIZE = 0x200
 
@@ -89,6 +91,9 @@ def _entry(data: bytes, off: int) -> Cmd | None:
 
 
 def lcm_tables(data: bytes, min_cmds: int = 8) -> list[Table]:
+    runs = native.lcm_scan(data, min_cmds)
+    if runs is not None:
+        return [Table(off, [_entry(data, off + i * ENTRY) for i in range(cnt)]) for off, cnt in runs]
     out = []
     off, last = 0, len(data) - ENTRY
     while off <= last:

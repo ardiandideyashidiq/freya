@@ -9,5 +9,5 @@ case "$(uname -s)" in
   *)                   OUT=libfast.so ;;
 esac
 CC="${CC:-gcc}"
-"$CC" -O3 -shared -fPIC -o "$OUT" fast.c -lm
+"$CC" -O2 -Wall -Wextra -shared -fPIC -fvisibility=hidden -o "$OUT" *.c -lm
 echo "built native/$OUT"
