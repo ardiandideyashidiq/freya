@@ -1,0 +1,6 @@
+__pycache__/
+*.pyc
+native/fast.dll
+native/*.so
+native/*.dylib
+*.dec
