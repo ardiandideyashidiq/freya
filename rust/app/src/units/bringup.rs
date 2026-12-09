@@ -23,7 +23,10 @@ pub struct ConfigReport {
     pub ksyms_trimmed: bool,
     pub lto: &'static str,
     pub cfi: bool,
-    #[expect(dead_code, reason = "kept for ConfigReport parity with Python unit")]
+    #[cfg_attr(
+        not(test),
+        expect(dead_code, reason = "kept for ConfigReport parity with Python unit")
+    )]
     pub gki_hooks: bool,
     pub vendor_hooks_total: usize,
 }
@@ -241,4 +244,40 @@ pub fn run(matches: &ArgMatches) -> Option<ExitCode> {
         }
     }
     Some(ExitCode::SUCCESS)
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn report_parses_ikconfig_and_errors_on_missing() {
+        let missing = report("/nonexistent_freya_ikconfig_file", None);
+        assert!(missing.is_err());
+
+        let tmp = tempfile::tempdir().unwrap();
+        let cfg = tmp.path().join("ikconfig");
+        fs::write(
+            &cfg,
+            concat!(
+                "# Linux/arm64 5.15.104 Kernel Configuration\n",
+                "CONFIG_CC_VERSION_TEXT=\"Android (10087095) clang 17.0.2\"\n",
+                "CONFIG_LTO_CLANG_THIN=y\n",
+                "CONFIG_CFI_CLANG=y\n",
+                "CONFIG_MODULE_SIG_FORCE=y\n",
+                "CONFIG_TRIM_UNUSED_KSYMS=y\n",
+                "CONFIG_ANDROID_VENDOR_HOOKS=y\n",
+            ),
+        )
+        .unwrap();
+
+        let rpt = report(cfg.to_str().unwrap(), None).unwrap();
+        assert_eq!(rpt.version, "5.15.104");
+        assert_eq!(rpt.lto, "thin");
+        assert!(rpt.cfi);
+        assert!(rpt.module_sig_forced);
+        assert!(rpt.ksyms_trimmed);
+        assert!(rpt.gki_hooks);
+        assert!(rpt.toolchain.contains("clang 17.0.2"));
+    }
 }

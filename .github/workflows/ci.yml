@@ -37,6 +37,14 @@ jobs:
       - run: cargo clippy --all-targets --all-features -- -D warnings
       - run: cargo test --locked --all-features --release
 
+  check-py:
+    name: Python Smoke Tests (uv)
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: astral-sh/setup-uv@v5
+      - run: uv run python tests/test_smoke.py
+
   build:
     name: Build (${{ matrix.name }})
     needs: check

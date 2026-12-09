@@ -78,3 +78,16 @@ pub fn run(matches: &ArgMatches) -> Option<ExitCode> {
     let _ = out.flush();
     Some(ExitCode::SUCCESS)
 }
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn ascii_case_insensitive_filter() {
+        assert!(contains_ignore_ascii_case(b"hello", b""));
+        assert!(contains_ignore_ascii_case(b"Freya_Key_01", b"key"));
+        assert!(!contains_ignore_ascii_case(b"hi", b"longer_needle"));
+        assert!(!contains_ignore_ascii_case(b"abcdef", b"xyz"));
+    }
+}

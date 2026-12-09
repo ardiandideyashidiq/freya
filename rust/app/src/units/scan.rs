@@ -192,3 +192,29 @@ pub fn run(matches: &ArgMatches) -> Option<ExitCode> {
     );
     Some(ExitCode::SUCCESS)
 }
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn scan_respects_skips_overrides_and_min_size() {
+        let tmp = tempfile::tempdir().unwrap();
+        let root = tmp.path();
+        fs::create_dir_all(root.join(".git")).unwrap();
+        fs::write(root.join(".git/HEAD"), vec![b'A'; 128]).unwrap();
+        fs::write(root.join("icon.png"), vec![0x89; 128]).unwrap();
+        fs::write(root.join("tiny.bin"), vec![0x41; 16]).unwrap();
+        fs::write(root.join("cfg.xenc"), vec![0x11; 128]).unwrap();
+        fs::write(root.join("m_encry.mnn"), vec![0x22; 128]).unwrap();
+
+        let recs = scan(root.to_str().unwrap(), 64);
+        let paths: Vec<&str> = recs.iter().map(|r| r.path.as_str()).collect();
+        assert!(!paths.iter().any(|p| p.contains(".git")));
+        assert!(!paths.contains(&"icon.png"));
+        assert!(!paths.contains(&"tiny.bin"));
+        assert!(paths.contains(&"cfg.xenc"));
+        assert!(paths.contains(&"m_encry.mnn"));
+        assert!(recs.iter().all(|r| r.encrypted));
+    }
+}

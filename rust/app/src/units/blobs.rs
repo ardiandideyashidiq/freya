@@ -363,9 +363,8 @@ mod tests {
 
     #[test]
     fn shared_libs_moved_to_shared_once() {
-        let tmp = std::env::temp_dir().join("freya_test_blobs");
-        let _ = fs::remove_dir_all(&tmp);
-        fs::create_dir_all(tmp.join("vendor/bin")).unwrap();
+        let tmp = tempfile::tempdir().unwrap();
+        fs::create_dir_all(tmp.path().join("vendor/bin")).unwrap();
         let groups = vec![
             (
                 "g1".to_owned(),
@@ -378,9 +377,8 @@ mod tests {
                 vec!["vendor/lib64/shared.so".to_owned()],
             ),
         ];
-        let (secs, shared, _) = sections(tmp.to_str().unwrap(), &groups);
+        let (secs, shared, _) = sections(tmp.path().to_str().unwrap(), &groups);
         assert_eq!(shared, vec!["vendor/lib64/shared.so"]);
         assert_eq!(secs.len(), 2);
-        let _ = fs::remove_dir_all(&tmp);
     }
 }

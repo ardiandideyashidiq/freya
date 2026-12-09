@@ -357,4 +357,44 @@ mod tests {
             vec!["mediatek,mt6789-pinctrl".to_string()]
         );
     }
+
+    #[test]
+    fn elf_section_and_needed_handle_minimal_and_non_elf() {
+        assert!(elf_section(b"not an elf", ".modinfo").is_none());
+        assert!(elf_needed(b"not an elf").is_empty());
+
+        // Minimal 64-bit little-endian ELF with .shstrtab (1) and .modinfo (2)
+        let shstrtab = b"\0.shstrtab\0.modinfo\0";
+        let modinfo = b"name=demo\0";
+        let shstr_off = 0x40usize;
+        let mod_off = shstr_off + shstrtab.len();
+        let shoff = mod_off + modinfo.len();
+        let mut elf = vec![0u8; shoff + 3 * 64];
+
+        elf[0..4].copy_from_slice(b"\x7fELF");
+        elf[4] = 2; // 64-bit
+        elf[5] = 1; // little-endian
+        elf[0x28..0x30].copy_from_slice(&(shoff as u64).to_le_bytes());
+        elf[0x3a..0x3c].copy_from_slice(&64u16.to_le_bytes()); // e_shentsize
+        elf[0x3c..0x3e].copy_from_slice(&3u16.to_le_bytes()); // e_shnum
+        elf[0x3e..0x40].copy_from_slice(&1u16.to_le_bytes()); // e_shstrndx
+
+        elf[shstr_off..shstr_off + shstrtab.len()].copy_from_slice(shstrtab);
+        elf[mod_off..mod_off + modinfo.len()].copy_from_slice(modinfo);
+
+        // Section 1: .shstrtab
+        let s1 = shoff + 64;
+        elf[s1..s1 + 4].copy_from_slice(&1u32.to_le_bytes());
+        elf[s1 + 24..s1 + 32].copy_from_slice(&(shstr_off as u64).to_le_bytes());
+        elf[s1 + 32..s1 + 40].copy_from_slice(&(shstrtab.len() as u64).to_le_bytes());
+
+        // Section 2: .modinfo
+        let s2 = shoff + 128;
+        elf[s2..s2 + 4].copy_from_slice(&11u32.to_le_bytes());
+        elf[s2 + 24..s2 + 32].copy_from_slice(&(mod_off as u64).to_le_bytes());
+        elf[s2 + 32..s2 + 40].copy_from_slice(&(modinfo.len() as u64).to_le_bytes());
+
+        assert_eq!(elf_section(&elf, ".modinfo"), Some(modinfo.as_slice()));
+        assert_eq!(elf_section(&elf, ".missing"), None);
+    }
 }

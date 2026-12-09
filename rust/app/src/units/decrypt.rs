@@ -114,7 +114,10 @@ pub fn aes_decrypt(data: &[u8], key: &[u8], mode: &str, iv: &[u8]) -> Result<Vec
     }
 }
 
-#[expect(dead_code, reason = "kept for decrypt.py API parity")]
+#[cfg_attr(
+    not(test),
+    expect(dead_code, reason = "kept for decrypt.py API parity")
+)]
 pub fn rc4_decrypt(data: &[u8], key: &[u8]) -> Result<Vec<u8>, String> {
     if key.is_empty() || key.len() > 256 {
         return Err(format!("Incorrect RC4 key length ({} bytes)", key.len()));
@@ -375,5 +378,30 @@ mod tests {
         let got = aes_decrypt(&padded, key, "cbc", iv).unwrap();
         assert_eq!(got, plain);
         assert_eq!(verify::sniff(&got), Some("json"));
+    }
+
+    #[test]
+    fn unpad_and_modes_and_envelopes() {
+        let key = b"0123456789abcdef";
+        let iv = b"fedcba9876543210";
+
+        // Unaligned CBC/ECB must fail
+        assert!(aes_decrypt(b"short", key, "cbc", iv).is_err());
+        assert!(aes_decrypt(b"short", key, "ecb", iv).is_err());
+
+        // CTR & CFB & RC4 roundtrips
+        let msg = b"<?xml version=\"1.0\"?><root/>";
+        let ctr_enc = aes_decrypt(msg, key, "ctr", iv).unwrap();
+        assert_eq!(aes_decrypt(&ctr_enc, key, "ctr", iv).unwrap(), msg);
+
+        let rc4_enc = rc4_decrypt(msg, key).unwrap();
+        assert_eq!(rc4_decrypt(&rc4_enc, key).unwrap(), msg);
+
+        // encry_mnn skips 0x30-byte header
+        let mut blob = vec![0u8; ENCRY_MNN_HEADER];
+        blob.extend_from_slice(&ctr_enc);
+        let res = encry_mnn(&blob, key, "ctr", iv).unwrap();
+        assert_eq!(res.data, msg);
+        assert_eq!(res.confirmed, Some("xml"));
     }
 }
