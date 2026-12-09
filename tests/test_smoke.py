@@ -95,6 +95,18 @@ def test_lk_parts_and_lcm_table():
     assert len(text) == 10
 
 
+def test_panel_record_merges_delays_and_branch_twin():
+    from freya.panel import Step, _record
+    out = []
+    for text, callee in [("udelay 1000", "__const_udelay")] * 3 + [
+            ("dcs 51 ff 0f", "mipi_dsi_dcs_write_buffer"),
+            ("gen ?", "mipi_dsi_generic_write")]:
+        _record(out, 0, text, callee)
+    assert [s.text for s in out] == ["udelay 1000 x3", "dcs 51 ff 0f",
+                                     "gen (other arm of the write above)"]
+    assert isinstance(out[0], Step)
+
+
 def _run():
     fns = [v for k, v in sorted(globals().items()) if k.startswith("test_")]
     for fn in fns:

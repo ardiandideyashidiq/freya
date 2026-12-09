@@ -9,6 +9,7 @@
     freya bringup <ikconfig> [elf] kernel config + symtab report for bringup
     freya dts    <dtb|dts>...      decompile and list compatible strings
     freya lk     <lk.img>          MTK packed images + LK panel init tables
+    freya panel  <ko> [func]       DSI/GPIO/delay sequence of a panel .ko
 """
 from __future__ import annotations
 
@@ -17,7 +18,7 @@ import json
 import os
 import sys
 
-from . import __version__, bringup, decrypt, dts, hunt, ident, lk, native, scan, verify
+from . import __version__, bringup, decrypt, dts, hunt, ident, lk, native, panel, scan, verify
 
 
 def _read(path: str) -> bytes:
@@ -153,6 +154,16 @@ def _cmd_lk(a) -> int:
     return 0
 
 
+def _cmd_panel(a) -> int:
+    if not a.func:
+        for name, dsi, steps in panel.functions(a.ko):
+            print(f"{name:<32} dsi={dsi:<4} steps={steps}")
+        return 0
+    for s in panel.trace(a.ko, a.func):
+        print(s)
+    return 0
+
+
 def build_parser() -> argparse.ArgumentParser:
     p = argparse.ArgumentParser(prog="freya", description=__doc__,
                                 formatter_class=argparse.RawDescriptionHelpFormatter)
@@ -208,6 +219,11 @@ def build_parser() -> argparse.ArgumentParser:
     s.add_argument("image", help="lk.img, lk partition dump, or a bl2_ext bundle")
     s.add_argument("--summary", action="store_true", help="table offsets only")
     s.set_defaults(fn=_cmd_lk)
+
+    s = sub.add_parser("panel", help="trace a panel .ko function (DSI, GPIO, delays)")
+    s.add_argument("ko")
+    s.add_argument("func", nargs="?", help="function to trace; omit to list them")
+    s.set_defaults(fn=_cmd_panel)
 
     return p
 
