@@ -197,6 +197,26 @@ def test_hals_manifest_rc_and_match():
         assert not exact and [s.name for s in served] == ["health"]
 
 
+def test_blobs_closure_vendor_system_missing():
+    import tempfile
+    from freya import blobs
+    deps = {"vendor/bin/hw/svc": ["libv.so", "libutils.so"],
+            "vendor/lib64/libv.so": ["libv.so", "libgone.so"]}
+    real = blobs.needed
+    try:
+        with tempfile.TemporaryDirectory() as root:
+            blobs.needed = lambda p: (
+                True, deps.get(os.path.relpath(p, root).replace(os.sep, "/"), []))
+            for rel in ("vendor/bin/hw/svc", "vendor/lib64/libv.so", "system/lib64/libutils.so"):
+                _write(root, rel, "")
+            c = blobs.closure(root, ["vendor/bin/hw/svc"])
+            assert c.blobs == ["vendor/bin/hw/svc", "vendor/lib64/libv.so"]
+            assert c.system == {"libutils.so"}
+            assert c.missing == {"libgone.so": "vendor/lib64/libv.so"}
+    finally:
+        blobs.needed = real
+
+
 def _run():
     fns = [v for k, v in sorted(globals().items()) if k.startswith("test_")]
     for fn in fns:

@@ -51,6 +51,7 @@ python -m freya hals dump                     which HALs the vendor serves, from
 python -m freya mods dump --fw                which blobs the kernel side loads
 python -m freya dts dump/dtbo/*.dtb --linux ~/linux --mods dump
 python -m freya scan dump --encrypted-only    what the vendor locked up
+python -m freya blobs dump --hal fingerprint  blob list for proprietary-files.txt
 ```
 
 Works the same on any itel, Tecno or Infinix dump. The `info` grid alone
@@ -204,6 +205,33 @@ On the itel RS4 dump 58 of 91 HALs resolve. The list is also the
 checklist for a GSI or ROM port: every `vendor.transsion.*` and
 `vendor.mediatek.*` entry is a HAL some vendor app or service expects.
 
+## vendor blobs
+
+```sh
+python -m freya blobs dump --hal fingerprint > proprietary-files.txt
+python -m freya blobs dump vendor/bin/hw/android.hardware.health@2.1-service
+```
+
+Follows `DT_NEEDED` from the given ELFs (or from the binaries serving
+every HAL matching `--hal`) through `vendor/` and `odm/`, bitness kept
+apart. stdout is the blob list in the path form LineageOS extract-utils
+reads; libs the system partition already provides (LL-NDK, VNDK) and
+sonames found nowhere go to stderr.
+
+```
+vendor/bin/hw/android.hardware.biometrics.fingerprint@2.1-service
+vendor/lib64/libtneclient.so
+vendor/lib64/vendor.mediatek.hardware.mtkpower@1.0.so
+vendor/lib64/android.hardware.biometrics.fingerprint@2.1.so
+vendor/lib64/libtranlog.so
+5 vendor file(s), 9 lib(s) from system
+```
+
+`DT_NEEDED` misses what a HAL loads with `dlopen()`: `hw/` modules such
+as `hwcomposer.<platform>.so`, sensor sub-HALs, fingerprint TA clients.
+Add those as extra roots, `freya strings <binary> -f .so` shows the
+names a binary carries.
+
 ## kernel modules
 
 ```sh
@@ -352,7 +380,7 @@ not. The trade-off is that it does not follow branches:
 ## layout
 
 ```
-freya/      ident, scan, hunt, decrypt, verify, info, hals, mods, bringup, dts, lk, panel, native, cli
+freya/      ident, scan, hunt, decrypt, verify, info, hals, blobs, mods, bringup, dts, lk, panel, native, cli
 native/     fast.c + build.sh
 tests/      self-contained smoke checks
 ```

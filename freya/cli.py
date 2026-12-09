@@ -13,6 +13,7 @@
     freya info   <dump>            device identity, one prop per row, one partition per column
     freya mods   <dir>             .ko inventory: DT compatibles, deps, firmware, vermagic
     freya hals   <dump>            vendor HALs from VINTF, and the binary serving each
+    freya blobs  <dump> <elf>...   vendor blob closure, proprietary-files.txt ready
 """
 from __future__ import annotations
 
@@ -21,8 +22,8 @@ import json
 import os
 import sys
 
-from . import (__version__, bringup, decrypt, dts, hals, hunt, ident, info, lk, mods, native,
-               panel, scan, verify)
+from . import (__version__, blobs, bringup, decrypt, dts, hals, hunt, ident, info, lk, mods,
+               native, panel, scan, verify)
 
 
 def _read(path: str) -> bytes:
@@ -219,6 +220,26 @@ def _cmd_hals(a) -> int:
     return 0
 
 
+def _cmd_blobs(a) -> int:
+    roots = list(a.roots)
+    if a.hal:
+        svcs = hals.services(a.dump)
+        for h in hals.manifests(a.dump):
+            if a.hal in h.name:
+                roots += [s.binary.lstrip("/") for s in hals.serving(h, svcs)[0]]
+    if not roots:
+        print("nothing to resolve: give dump-relative ELF paths or --hal", file=sys.stderr)
+        return 2
+    c = blobs.closure(a.dump, roots)
+    for rel in c.blobs:
+        print(rel)
+    print(f"{len(c.blobs)} vendor file(s), {len(c.system)} lib(s) from system",
+          file=sys.stderr)
+    for lib, user in c.missing.items():
+        print(f"missing {lib}  (needed by {user})", file=sys.stderr)
+    return 0
+
+
 def build_parser() -> argparse.ArgumentParser:
     p = argparse.ArgumentParser(prog="freya", description=__doc__,
                                 formatter_class=argparse.RawDescriptionHelpFormatter)
@@ -292,6 +313,12 @@ def build_parser() -> argparse.ArgumentParser:
     s = sub.add_parser("hals", help="vendor HALs and the binaries serving them")
     s.add_argument("dump")
     s.set_defaults(fn=_cmd_hals)
+
+    s = sub.add_parser("blobs", help="vendor blob closure over DT_NEEDED")
+    s.add_argument("dump")
+    s.add_argument("roots", nargs="*", help="dump-relative ELF paths, e.g. vendor/bin/hw/...")
+    s.add_argument("--hal", help="add the binaries serving every HAL whose name contains this")
+    s.set_defaults(fn=_cmd_blobs)
 
     s = sub.add_parser("info", help="device identity across partitions")
     s.add_argument("dump")

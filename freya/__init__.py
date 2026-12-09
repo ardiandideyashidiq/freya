@@ -24,6 +24,7 @@ Module map.
     verify   plaintext sniff, confirms a decrypt actually landed
     info     build.prop identity, one partition per column
     hals     VINTF HALs and the init service serving each
+    blobs    DT_NEEDED closure over vendor/odm, proprietary-files.txt ready
     mods     .ko inventory: DT compatibles, deps, firmware, vermagic
     bringup  ikconfig + ELF symtab -> kernel bringup report
     dts      dtb decompile, compatible inventory vs mainline bindings
