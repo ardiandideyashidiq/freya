@@ -28,6 +28,11 @@ cargo build --release --manifest-path rust/app/Cargo.toml
 ./rust/app/target/release/freya setup
 ```
 
+**Python reference (`uv`)**
+```sh
+uv tool install git+https://github.com/ardiandideyashidiq/freya
+```
+
 ## Quick Start
 
 ```sh
