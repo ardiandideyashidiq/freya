@@ -1,41 +1,10 @@
 # SPDX-License-Identifier: MIT
 """
 Kernel bringup extraction for closed-source Transsion/MTK GKI kernels.
-----------------------------------------------------------------------
 
-Problem this solves.
-
-    Transsion (itel/Tecno/Infinix) ship GKI kernels with no public source
-    tree. /proc/kallsyms on the device is scrambled or empty, kptr_restrict
-    plus trimmed CONFIG_KALLSYMS_*, and the dumped bootRE/kernel_kallsyms.txt
-    is usually a 0-byte placeholder left behind by the extraction tool.
-    What does survive, almost every time, is bootRE/boot.elf. It is a
-    vmlinux reconstructed from Image.gz by vmlinux-to-elf, and .symtab
-    survives in it because the build strips kallsyms at runtime, not
-    symbols at link time.
-
-        boot.img
-          |
-          +-- kernel (Image.gz, lz4/gzip)
-          |     |
-          |     v  [vmlinux-to-elf / extract-ikconfig]
-          |     boot.elf   .symtab survives here   -> bringup.symbols()
-          |     ikconfig   embedded .config         -> bringup.config()
-          |
-          +-- ramdisk
-
-    This module turns that into two things a bringup engineer wants on
-    day one.
-
-      1. a kallsyms-format symbol table (addr type name), sorted, loads
-         straight into IDA/Ghidra/gdb even though /proc/kallsyms is dead.
-      2. a report on which GKI/KMI config knobs are set (LTO, CFI, the
-         android_vh/rvh hook surface). That governs what a vendor module
-         can and cannot touch without breaking KMI.
-
-    Nothing here decodes or links against vendor object code. It is
-    strictly reading an ELF symbol table and a text .config, both shipped
-    for AOSP's own diagnostic use.
+symbols() pulls boot.elf's .symtab as a kallsyms replacement, config()
+and report() read ikconfig for the build knobs that gate a vendor .ko.
+see README for why boot.elf still has symbols when kallsyms does not.
 """
 from __future__ import annotations
 
@@ -61,7 +30,8 @@ class Symbol:
 class ConfigReport:
     version: str
     toolchain: str
-    kmi_strict: bool            # module sig / trim flags that lock KMI down
+    module_sig_forced: bool     # CONFIG_MODULE_SIG_FORCE, unsigned .ko refused
+    ksyms_trimmed: bool         # CONFIG_TRIM_UNUSED_KSYMS, export surface cut down
     lto: str                    # "none" | "thin" | "full"
     cfi: bool
     gki_hooks: bool             # trace_android_vh/rvh plumbing compiled in
@@ -71,8 +41,10 @@ class ConfigReport:
     def __str__(self) -> str:
         lto = f"LTO={self.lto}" if self.lto != "none" else "LTO=off"
         cfi = "CFI=on" if self.cfi else "CFI=off"
+        sig = "forced" if self.module_sig_forced else "off"
+        trim = "trimmed" if self.ksyms_trimmed else "full"
         return (f"Linux {self.version}  {self.toolchain}\n"
-                f"  {lto}  {cfi}  KMI-strict={'yes' if self.kmi_strict else 'no'}\n"
+                f"  {lto}  {cfi}  module-sig={sig}  exported-ksyms={trim}\n"
                 f"  vendor hooks (vh/rvh) compiled in {self.vendor_hooks_total}")
 
 
@@ -159,8 +131,8 @@ def report(ikconfig_path: str, elf_path: str | None = None) -> ConfigReport:
     lto = "full" if cfg.get("CONFIG_LTO_CLANG_FULL") == "y" else \
           "thin" if cfg.get("CONFIG_LTO_CLANG_THIN") == "y" else "none"
     cfi = cfg.get("CONFIG_CFI_CLANG") == "y"
-    kmi_strict = cfg.get("CONFIG_MODULE_SIG_FORCE") == "y" or \
-                 cfg.get("CONFIG_TRIM_UNUSED_KSYMS") == "y"
+    module_sig_forced = cfg.get("CONFIG_MODULE_SIG_FORCE") == "y"
+    ksyms_trimmed = cfg.get("CONFIG_TRIM_UNUSED_KSYMS") == "y"
     gki_hooks = "CONFIG_ANDROID_VENDOR_HOOKS" in cfg or \
                 any(k.startswith("CONFIG_ANDROID_") for k in cfg)
 
@@ -171,6 +143,7 @@ def report(ikconfig_path: str, elf_path: str | None = None) -> ConfigReport:
     return ConfigReport(
         version=ver_line or "unknown",
         toolchain=cfg.get("CONFIG_CC_VERSION_TEXT", "unknown").strip('"'),
-        kmi_strict=kmi_strict, lto=lto, cfi=cfi, gki_hooks=gki_hooks,
+        module_sig_forced=module_sig_forced, ksyms_trimmed=ksyms_trimmed,
+        lto=lto, cfi=cfi, gki_hooks=gki_hooks,
         vendor_hooks_total=hook_count, raw=cfg,
     )

@@ -16,12 +16,12 @@ your own device and your own dump. Two jobs.
    bootRE/ikconfig  ---|                     |
         |              |               hunt.analyze()
    freya bringup        |              finds EVP call site,
-   kallsyms + KMI       |              names cipher, pins
-   config report         |             down key origin
+   kallsyms + build      |             names cipher, pins
+   config report          |            down key origin
         |              |                     |
-        +------ what a vendor module    static / runtime / indirect
-                can safely touch              |
-                                         freya decrypt
+        +------ module-sig / ksym      static / runtime / indirect
+                trim / hook surface           |
+                a vendor .ko sees        freya decrypt
                                          once a key is known
 ```
 
@@ -50,13 +50,16 @@ the *runtime* table, not link-time symbols.
 python -m freya bringup dump/bootRE/ikconfig dump/bootRE/boot.elf --hooks
 ```
 
-This prints the toolchain, whether LTO/CFI are on, how strict the KMI
-boundary is, and writes a kallsyms-format symbol file straight off the
-ELF (loads into IDA, Ghidra, gdb) even on a device that never exposed one.
-`--hooks` lists every `trace_android_vh_*` / `rvh_*` compiled into that
-build, the only legal attach points for a closed vendor module under GKI.
-A `vh` hook runs atomic and must not sleep, an `rvh` hook may sleep. Check
-this list before assuming a code path is safe for a vendor hook to block.
+This prints the toolchain, whether LTO/CFI are on, whether module
+signature checking is forced (`CONFIG_MODULE_SIG_FORCE`), whether the
+exported symbol table was trimmed to the GKI allowlist
+(`CONFIG_TRIM_UNUSED_KSYMS`), and writes a kallsyms-format symbol file
+straight off the ELF (loads into IDA, Ghidra, gdb) even on a device that
+never exposed one. `--hooks` lists every `trace_android_vh_*` / `rvh_*`
+compiled into that build, the attach points a closed vendor module is
+meant to use instead of patching core kernel code directly. A `vh` hook
+runs atomic and must not sleep, an `rvh` hook may sleep. Check this list
+before assuming a code path is safe for a vendor hook to block in.
 
 On the itel RS4 dump this recovered 142843 named symbols out of a kernel
 whose kallsyms file was empty, no decompile needed to get there.
@@ -119,6 +122,6 @@ tests/      self-contained smoke checks
 ## scope
 
 Interoperability and defensive RE on firmware you own. Helping Transsion
-bringup engineers get a symbol table and a KMI picture out of a kernel
+bringup engineers get a symbol table and a build-config picture out of a kernel
 with no public source is squarely in scope. A device-derived key stays
 device-derived, freya never invents one to pretend otherwise.

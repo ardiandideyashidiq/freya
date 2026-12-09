@@ -8,11 +8,11 @@ Scope is your own device, your own dump. Two jobs.
                    key when one exists, decrypt once the key is known.
   2. kernel layer  Transsion ships no public source for its GKI kernels.
                    pull what bringup actually needs straight out of the
-                   boot image instead symtab, ikconfig, KMI hook surface.
+                   boot image instead, symtab, build config, hook surface.
 
     dump/
       bootRE/boot.elf -----> bringup.symbols()  kallsyms replacement
-      bootRE/ikconfig -----> bringup.config()   LTO/CFI/KMI flags
+      bootRE/ikconfig -----> bringup.config()   LTO/CFI/module-sig flags
       vendor/lib64/*.so ---> hunt.analyze()      EVP call sites, keys
       product/etc/*.xenc -> decrypt.xenc()       once key is known
 
