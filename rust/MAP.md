@@ -30,10 +30,10 @@ See [DECISIONS.md](DECISIONS.md):
 ### Batch 2
 | Unit / Command | State | Notes |
 | --- | --- | --- |
-| `mods` | open | Kernel module `.modinfo` inventory |
-| `hals` | open | Vendor HALs and serving binaries |
-| `blobs` | open | Vendor blob closure over `DT_NEEDED` |
-| `dts` | open | DTB decompilation & `compatible` strings |
+| `mods` | done (2026-12-09) | Kernel module `.modinfo` inventory; 1 unit test + replay passing |
+| `hals` | done (2026-12-09) | Vendor HALs and serving binaries; 1 unit test + replay passing |
+| `blobs` | done (2026-12-09) | Vendor blob closure over `DT_NEEDED`; 1 unit test + replay passing |
+| `dts` | done (2026-12-09) | DTB decompilation & `compatible` strings; 1 unit test + replay passing |
 
 ### Batch 3
 | Unit / Command | State | Notes |

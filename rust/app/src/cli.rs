@@ -29,5 +29,9 @@ pub fn command() -> Command {
         .subcommand(passthrough_subcommand("ident"))
         .subcommand(passthrough_subcommand("scan"))
         .subcommand(passthrough_subcommand("info"))
+        .subcommand(passthrough_subcommand("mods"))
+        .subcommand(passthrough_subcommand("hals"))
+        .subcommand(passthrough_subcommand("blobs"))
+        .subcommand(passthrough_subcommand("dts"))
         .arg(rest())
 }
