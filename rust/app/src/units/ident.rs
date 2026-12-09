@@ -1,4 +1,4 @@
-use std::ffi::{OsStr, OsString};
+use std::ffi::OsString;
 use std::fs::File;
 use std::io::Read;
 use std::process::ExitCode;
@@ -136,17 +136,11 @@ pub fn classify(buf: &[u8], name: &str) -> Ident {
 }
 
 pub fn run(matches: &ArgMatches) -> Option<ExitCode> {
-    if std::env::var_os("RUST_ANYTHING_UNIT_IDENT").as_deref() == Some(OsStr::new("original")) {
-        return None;
-    }
     let args: Vec<&OsString> = matches
         .get_many::<OsString>("args")
         .into_iter()
         .flatten()
         .collect();
-    if args.iter().any(|a| *a == "-h" || *a == "--help") {
-        return None;
-    }
     if args.is_empty() {
         return None;
     }

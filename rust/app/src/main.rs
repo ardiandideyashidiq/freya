@@ -1,19 +1,30 @@
 mod cli;
 mod core;
-mod original;
 mod units;
 
 use std::ffi::OsString;
 use std::process::ExitCode;
 
 fn main() -> ExitCode {
-    original::report_fallbacks();
     let argv: Vec<OsString> = std::env::args_os().collect();
-    if let Ok(matches) = cli::command().try_get_matches_from(&argv) {
-        let (command, sub) = matches.subcommand().unwrap_or((cli::ROOT, &matches));
-        if let Some(code) = units::dispatch(command, sub) {
-            return code;
+    match cli::command().try_get_matches_from(&argv) {
+        Ok(matches) => {
+            let Some((command, sub)) = matches.subcommand() else {
+                eprintln!("freya: a subcommand is required (try --help)");
+                return ExitCode::from(2);
+            };
+            match units::dispatch(command, sub) {
+                Some(code) => code,
+                None => {
+                    eprintln!("freya {command}: invalid arguments (try `freya {command} --help`)");
+                    ExitCode::from(2)
+                }
+            }
+        }
+        Err(err) => {
+            let code = if err.use_stderr() { 2 } else { 0 };
+            let _ = err.print();
+            ExitCode::from(code)
         }
     }
-    original::run(&argv[1..])
 }

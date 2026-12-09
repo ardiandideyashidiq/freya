@@ -2,6 +2,8 @@
 
 **Goal**: Standalone pure-Rust CLI binary (`freya`) matching the Python CLI across all 13 subcommands on Linux x86_64, Linux aarch64, and Windows, with the Python original kept as reference until cutover.
 
+**Status**: Lifted to standalone pure-Rust `freya` binary (0% fallback; `original.rs` removed).
+
 ## ADR Index
 See [DECISIONS.md](DECISIONS.md):
 - ADR-001: Shape & Native Core

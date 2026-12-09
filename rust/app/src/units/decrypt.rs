@@ -1,4 +1,4 @@
-use std::ffi::{OsStr, OsString};
+use std::ffi::OsString;
 use std::fs;
 use std::process::ExitCode;
 
@@ -209,17 +209,11 @@ fn decode_hex(s: &str) -> Result<Vec<u8>, String> {
 }
 
 pub fn run(matches: &ArgMatches) -> Option<ExitCode> {
-    if std::env::var_os("RUST_ANYTHING_UNIT_DECRYPT").as_deref() == Some(OsStr::new("original")) {
-        return None;
-    }
     let args: Vec<&OsString> = matches
         .get_many::<OsString>("args")
         .into_iter()
         .flatten()
         .collect();
-    if args.iter().any(|a| *a == "-h" || *a == "--help") {
-        return None;
-    }
 
     let mut file: Option<String> = None;
     let mut key_hex: Option<String> = None;

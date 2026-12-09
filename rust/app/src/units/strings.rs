@@ -1,4 +1,4 @@
-use std::ffi::{OsStr, OsString};
+use std::ffi::OsString;
 use std::fs;
 use std::process::ExitCode;
 
@@ -20,17 +20,11 @@ pub fn strings(path: &str, pattern: &str, min_len: usize) -> Result<Vec<(usize, 
 }
 
 pub fn run(matches: &ArgMatches) -> Option<ExitCode> {
-    if std::env::var_os("RUST_ANYTHING_UNIT_STRINGS").as_deref() == Some(OsStr::new("original")) {
-        return None;
-    }
     let args: Vec<&OsString> = matches
         .get_many::<OsString>("args")
         .into_iter()
         .flatten()
         .collect();
-    if args.iter().any(|a| *a == "-h" || *a == "--help") {
-        return None;
-    }
 
     let mut elf: Option<String> = None;
     let mut filter = String::new();
@@ -48,10 +42,12 @@ pub fn run(matches: &ArgMatches) -> Option<ExitCode> {
             }
             "--min-len" | "--min" => {
                 i += 1;
-                min_len = args.get(i)?.to_string_lossy().parse().ok()?;
+                let v: i64 = args.get(i)?.to_string_lossy().parse().ok()?;
+                min_len = v.max(1) as usize;
             }
             _ if s.starts_with("--min-len=") => {
-                min_len = s["--min-len=".len()..].parse().ok()?;
+                let v: i64 = s["--min-len=".len()..].parse().ok()?;
+                min_len = v.max(1) as usize;
             }
             _ if s.starts_with('-') => return None,
             _ => {

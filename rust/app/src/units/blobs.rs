@@ -1,5 +1,5 @@
 use std::collections::{BTreeMap, BTreeSet, HashMap, HashSet, VecDeque};
-use std::ffi::{OsStr, OsString};
+use std::ffi::OsString;
 use std::fs;
 use std::path::Path;
 use std::process::ExitCode;
@@ -261,17 +261,11 @@ fn hal_groups(dump: &str) -> (Vec<Group>, Vec<String>) {
 }
 
 pub fn run(matches: &ArgMatches) -> Option<ExitCode> {
-    if std::env::var_os("RUST_ANYTHING_UNIT_BLOBS").as_deref() == Some(OsStr::new("original")) {
-        return None;
-    }
     let args: Vec<&OsString> = matches
         .get_many::<OsString>("args")
         .into_iter()
         .flatten()
         .collect();
-    if args.iter().any(|a| *a == "-h" || *a == "--help") {
-        return None;
-    }
 
     let mut dump: Option<String> = None;
     let mut roots: Vec<String> = Vec::new();

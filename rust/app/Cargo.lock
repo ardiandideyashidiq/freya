@@ -64,24 +64,6 @@ dependencies = [
 ]
 
 [[package]]
-name = "app"
-version = "0.1.0"
-dependencies = [
- "aes",
- "cbc",
- "cfb8",
- "clap",
- "ctr",
- "ecb",
- "object",
- "quick-xml",
- "serde",
- "serde_json",
- "yaxpeax-arch",
- "yaxpeax-arm",
-]
-
-[[package]]
 name = "autocfg"
 version = "1.5.1"
 source = "registry+https://github.com/rust-lang/crates.io-index"
@@ -210,6 +192,24 @@ source = "registry+https://github.com/rust-lang/crates.io-index"
 checksum = "1a8bfa975b1aec2145850fcaa1c6fe269a16578c44705a532ae3edc92b8881c7"
 dependencies = [
  "cipher",
+]
+
+[[package]]
+name = "freya"
+version = "0.1.0"
+dependencies = [
+ "aes",
+ "cbc",
+ "cfb8",
+ "clap",
+ "ctr",
+ "ecb",
+ "object",
+ "quick-xml",
+ "serde",
+ "serde_json",
+ "yaxpeax-arch",
+ "yaxpeax-arm",
 ]
 
 [[package]]

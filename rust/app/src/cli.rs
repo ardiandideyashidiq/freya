@@ -2,9 +2,6 @@ use std::ffi::OsString;
 
 use clap::{Arg, Command, value_parser};
 
-/// The command `units::dispatch` gets when argv names no subcommand.
-pub const ROOT: &str = "app";
-
 fn rest() -> Arg {
     Arg::new("args")
         .num_args(0..)
@@ -13,31 +10,30 @@ fn rest() -> Arg {
         .value_parser(value_parser!(OsString))
 }
 
-fn passthrough_subcommand(name: &'static str) -> Command {
-    Command::new(name)
-        .disable_help_flag(true)
-        .disable_version_flag(true)
-        .arg(rest())
+fn sub(name: &'static str, about: &'static str) -> Command {
+    Command::new(name).about(about).arg(rest())
 }
 
-/// Routes argv to a command. Anything this parser rejects runs the original, so it never
-/// has to match every way the original accepts its arguments.
 pub fn command() -> Command {
-    Command::new(ROOT)
-        .disable_help_flag(true)
-        .disable_version_flag(true)
-        .subcommand(passthrough_subcommand("ident"))
-        .subcommand(passthrough_subcommand("scan"))
-        .subcommand(passthrough_subcommand("info"))
-        .subcommand(passthrough_subcommand("mods"))
-        .subcommand(passthrough_subcommand("hals"))
-        .subcommand(passthrough_subcommand("blobs"))
-        .subcommand(passthrough_subcommand("dts"))
-        .subcommand(passthrough_subcommand("lk"))
-        .subcommand(passthrough_subcommand("bringup"))
-        .subcommand(passthrough_subcommand("decrypt"))
-        .subcommand(passthrough_subcommand("strings"))
-        .subcommand(passthrough_subcommand("hunt"))
-        .subcommand(passthrough_subcommand("panel"))
-        .arg(rest())
+    Command::new("freya")
+        .version("0.1.0")
+        .about("RE toolkit for Transsion (itel/Tecno/Infinix) firmware dumps")
+        .subcommand_required(true)
+        .arg_required_else_help(true)
+        .subcommand(sub("scan", "map a firmware dump"))
+        .subcommand(sub("ident", "identify blobs"))
+        .subcommand(sub("hunt", "static crypto analysis of ELFs"))
+        .subcommand(sub("strings", "filtered ASCII strings of an ELF"))
+        .subcommand(sub("decrypt", "decrypt a blob"))
+        .subcommand(sub("bringup", "kernel config + symtab for GKI bringup"))
+        .subcommand(sub("dts", "decompile a dtb, list compatible strings"))
+        .subcommand(sub("lk", "MTK LK/bl2_ext images and panel init tables"))
+        .subcommand(sub(
+            "panel",
+            "trace a panel .ko function (DSI, GPIO, delays)",
+        ))
+        .subcommand(sub("mods", "kernel module inventory from .modinfo"))
+        .subcommand(sub("hals", "vendor HALs and the binaries serving them"))
+        .subcommand(sub("blobs", "vendor blob closure over DT_NEEDED"))
+        .subcommand(sub("info", "device identity across partitions"))
 }

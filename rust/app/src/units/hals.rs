@@ -1,5 +1,5 @@
 use std::collections::BTreeSet;
-use std::ffi::{OsStr, OsString};
+use std::ffi::OsString;
 use std::fmt;
 use std::fs;
 use std::path::{Path, PathBuf};
@@ -325,17 +325,11 @@ pub fn serving<'a>(hal: &Hal, svcs: &'a [Service]) -> (Vec<&'a Service>, bool) {
 }
 
 pub fn run(matches: &ArgMatches) -> Option<ExitCode> {
-    if std::env::var_os("RUST_ANYTHING_UNIT_HALS").as_deref() == Some(OsStr::new("original")) {
-        return None;
-    }
     let args: Vec<&OsString> = matches
         .get_many::<OsString>("args")
         .into_iter()
         .flatten()
         .collect();
-    if args.iter().any(|a| *a == "-h" || *a == "--help") {
-        return None;
-    }
     if args.len() != 1 {
         return None;
     }
