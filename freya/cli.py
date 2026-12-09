@@ -123,14 +123,21 @@ def _cmd_bringup(a) -> int:
 
 
 def _cmd_dts(a) -> int:
+    bound = dts.mainline_compatibles(a.linux) if a.linux else None
     for path in a.files:
         dts_path = path
         if path.endswith(".dtb"):
             dts_path = dts.decompile(path)
             print(f"{path} -> {dts_path}")
-        if a.compat:
-            for c in dts.compatibles(dts_path):
-                print(f"  {c.count:3d}  {c.string}")
+        if a.compat or bound is not None:
+            rows = dts.compatibles(dts_path)
+            for c in rows:
+                tag = "" if bound is None else "bound  " if c.string in bound else "VENDOR "
+                print(f"  {tag}{c.count:3d}  {c.string}")
+            if bound is not None:
+                vendor = sum(c.string not in bound for c in rows)
+                print(f"{vendor} of {len(rows)} compatible(s) have no mainline binding",
+                      file=sys.stderr)
     return 0
 
 
@@ -213,6 +220,8 @@ def build_parser() -> argparse.ArgumentParser:
     s = sub.add_parser("dts", help="decompile a dtb, list compatible strings")
     s.add_argument("files", nargs="+")
     s.add_argument("--compat", action="store_true", help="list compatible strings")
+    s.add_argument("--linux", metavar="TREE",
+                   help="mainline checkout: tag each compatible bound or VENDOR")
     s.set_defaults(fn=_cmd_dts)
 
     s = sub.add_parser("lk", help="MTK LK/bl2_ext images and panel init tables")

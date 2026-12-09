@@ -23,6 +23,7 @@ Module map.
     decrypt  AES/RC4/XOR backends, Transsion envelope unwrap
     verify   plaintext sniff, confirms a decrypt actually landed
     bringup  ikconfig + ELF symtab -> kernel bringup report
+    dts      dtb decompile, compatible inventory vs mainline bindings
     lk       MTK LK images, LCM_setting_table panel init tables
     panel    DSI/GPIO/delay sequence of a stock panel .ko
     native   ctypes bridge to native/fast.c, falls back to pure python

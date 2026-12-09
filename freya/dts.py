@@ -5,6 +5,7 @@ for cross-checking against mainline bindings.
 """
 from __future__ import annotations
 
+import os
 import re
 import subprocess
 from dataclasses import dataclass
@@ -24,6 +25,23 @@ def decompile(dtb_path: str, dts_path: str | None = None) -> str:
     subprocess.run(["dtc", "-I", "dtb", "-O", "dts", dtb_path, "-o", dts_path],
                     capture_output=True, check=True)
     return dts_path
+
+
+_BINDING_COMPAT = re.compile(rb"[a-z0-9][a-z0-9-]*,[a-z0-9][a-z0-9.+_-]*")
+
+
+def mainline_compatibles(linux_tree: str) -> set[str]:
+    """Every vendor,name token under Documentation/devicetree/bindings of a Linux tree."""
+    root = os.path.join(linux_tree, "Documentation", "devicetree", "bindings")
+    if not os.path.isdir(root):
+        raise FileNotFoundError(f"{root}: not a Linux source tree")
+    out: set[str] = set()
+    for dirpath, _, files in os.walk(root):
+        for f in files:
+            if f.endswith((".yaml", ".txt")):
+                with open(os.path.join(dirpath, f), "rb") as fh:
+                    out.update(m.decode() for m in _BINDING_COMPAT.findall(fh.read()))
+    return out
 
 
 def compatibles(dts_path: str) -> list[Compat]:

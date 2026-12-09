@@ -130,16 +130,25 @@ site so the next step (pulling the key off a live device) has a target.
 
 ```sh
 python -m freya dts dump/vendor_dtbimg/*.dtb --compat
+python -m freya dts dump/dtbo/*.dtb --linux ~/linux
 ```
 
 Decompiles a `.dtb` with `dtc` (must be on PATH) and lists every distinct
-`compatible` string with how many nodes use it. Useful for mainline
-bringup, cross-check each string against `Documentation/devicetree/
-bindings/` to see what already has a mainline binding and what a vendor
-invented on its own. On the itel RS4 dump this pulled 440 distinct
-compatible strings out of the base MT6789 platform tree, most of them
-standard arm/mediatek bindings, the rest are vendor-only and would need
-a binding written before any of this goes near a mainline devicetree.
+`compatible` string with how many nodes use it. `--linux` points at a
+mainline checkout and tags each string `bound` or `VENDOR`, the first
+split of a mainline port: what already has a driver and binding, and
+what the vendor invented.
+
+The check reads every `vendor,name` token under
+`Documentation/devicetree/bindings`, so it is over-inclusive on purpose.
+`VENDOR` means no binding exists, for sure. `bound` still needs a look at
+the schema, since a property name like `mediatek,larb` matches too.
+
+On the RS4 base tree 372 of 439 compatibles came out `VENDOR`. Many of
+those are BSP-only nodes (`tran,*`, MTK debug and AEE glue) that a
+mainline tree drops rather than ports. Devices hide behind vendor
+names too: the stock overlay calls the LCD bias chip `mediatek,i2c_lcd_bias`, while
+the part (OCP2131) speaks the `ti,tps65132` register map.
 
 ## bootloader (MediaTek)
 

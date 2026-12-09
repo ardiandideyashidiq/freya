@@ -107,6 +107,17 @@ def test_panel_record_merges_delays_and_branch_twin():
     assert isinstance(out[0], Step)
 
 
+def test_dts_mainline_compatibles():
+    import tempfile
+    with tempfile.TemporaryDirectory() as root:
+        d = os.path.join(root, "Documentation", "devicetree", "bindings", "regulator")
+        os.makedirs(d)
+        with open(os.path.join(d, "x.yaml"), "w") as f:
+            f.write("compatible:  const: ti,tps65132")
+        assert "ti,tps65132" in dts.mainline_compatibles(root)
+        assert "tran,usb_switch" not in dts.mainline_compatibles(root)
+
+
 def _run():
     fns = [v for k, v in sorted(globals().items()) if k.startswith("test_")]
     for fn in fns:
