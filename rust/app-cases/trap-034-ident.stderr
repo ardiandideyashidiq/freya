@@ -1,0 +1,16 @@
+Traceback (most recent call last):
+  File "<frozen runpy>", line 201, in _run_module_as_main
+  File "<frozen runpy>", line 87, in _run_code
+  File "/home/rd/Projects/fork/freya/freya/__main__.py", line 7, in <module>
+    sys.exit(main())
+             ~~~~^^
+  File "/home/rd/Projects/fork/freya/freya/cli.py", line 380, in main
+    return args.fn(args)
+           ~~~~~~~^^^^^^
+  File "/home/rd/Projects/fork/freya/freya/cli.py", line 57, in _cmd_ident
+    info = ident.classify(_read(path)[:1 << 16], path)
+                          ~~~~~^^^^^^
+  File "/home/rd/Projects/fork/freya/freya/cli.py", line 31, in _read
+    with open(path, "rb") as fh:
+         ~~~~^^^^^^^^^^^^
+FileNotFoundError: [Errno 2] No such file or directory: '👨\u200d👩\u200d👧 family'

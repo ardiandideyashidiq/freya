@@ -1,0 +1,10 @@
+usage: freya scan [-h] [--min-size MIN_SIZE] [--encrypted-only] [--json] dump
+
+positional arguments:
+  dump
+
+options:
+  -h, --help           show this help message and exit
+  --min-size MIN_SIZE
+  --encrypted-only
+  --json

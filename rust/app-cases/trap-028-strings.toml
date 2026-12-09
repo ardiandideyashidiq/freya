@@ -1,0 +1,5 @@
+bin.name = "site-packages"
+args = ["strings", "sample.bin", "--min", "9223372036854775807"]
+status.code = 1
+fs.sandbox = true
+fs.base = "trap-028-strings.in"

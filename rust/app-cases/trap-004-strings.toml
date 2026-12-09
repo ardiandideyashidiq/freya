@@ -1,0 +1,5 @@
+bin.name = "site-packages"
+args = ["strings", "missing-input.txt", "--min", "5"]
+status.code = 1
+fs.sandbox = true
+fs.base = "trap-004-strings.in"

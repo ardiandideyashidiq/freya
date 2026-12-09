@@ -1,0 +1,3 @@
+usage: freya [-h] [--version] [--no-native]
+             {scan,ident,hunt,strings,decrypt,bringup,dts,lk,panel,mods,hals,blobs,info} ...
+freya: error: argument cmd: invalid choice: 'nope' (choose from 'scan', 'ident', 'hunt', 'strings', 'decrypt', 'bringup', 'dts', 'lk', 'panel', 'mods', 'hals', 'blobs', 'info')

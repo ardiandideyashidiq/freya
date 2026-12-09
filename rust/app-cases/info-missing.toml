@@ -1,0 +1,4 @@
+bin.name = "site-packages"
+args = ["info", "missing_dump"]
+status.code = 0
+fs.sandbox = true

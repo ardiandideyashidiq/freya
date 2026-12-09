@@ -1,0 +1,5 @@
+bin.name = "site-packages"
+args = ["scan", "a b"]
+status.code = 0
+fs.sandbox = true
+fs.base = "trap-039-scan.in"

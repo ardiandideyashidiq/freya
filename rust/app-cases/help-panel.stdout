@@ -1,0 +1,8 @@
+usage: freya panel [-h] ko [func]
+
+positional arguments:
+  ko
+  func        function to trace; omit to list them
+
+options:
+  -h, --help  show this help message and exit

@@ -1,0 +1,7 @@
+usage: freya ident [-h] files [files ...]
+
+positional arguments:
+  files
+
+options:
+  -h, --help  show this help message and exit

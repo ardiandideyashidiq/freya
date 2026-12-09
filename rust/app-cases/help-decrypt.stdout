@@ -1,0 +1,15 @@
+usage: freya decrypt [-h] [-k KEY] [--iv IV] [-m {cbc,ecb,ctr,cfb}]
+                     [-F {xenc,encry-mnn}] [-o OUT]
+                     file
+
+positional arguments:
+  file
+
+options:
+  -h, --help            show this help message and exit
+  -k, --key KEY         hex key
+  --iv IV               hex IV (default 16 zero bytes)
+  -m, --mode {cbc,ecb,ctr,cfb}
+  -F, --format {xenc,encry-mnn}
+                        vendor envelope to strip before decrypt
+  -o, --out OUT

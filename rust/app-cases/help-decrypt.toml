@@ -1,0 +1,4 @@
+bin.name = "site-packages"
+args = ["decrypt", "--help"]
+status.code = 0
+fs.sandbox = true

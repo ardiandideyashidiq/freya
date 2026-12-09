@@ -1,0 +1,10 @@
+usage: freya bringup [-h] [--hooks] [-o OUT] ikconfig [elf]
+
+positional arguments:
+  ikconfig       path to extracted ikconfig (bootRE/ikconfig)
+  elf            boot.elf, to also dump .symtab
+
+options:
+  -h, --help     show this help message and exit
+  --hooks        list vh/rvh hook names
+  -o, --out OUT  kallsyms output path

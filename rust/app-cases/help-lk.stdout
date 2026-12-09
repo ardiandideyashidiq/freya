@@ -1,0 +1,8 @@
+usage: freya lk [-h] [--summary] image
+
+positional arguments:
+  image       lk.img, lk partition dump, or a bl2_ext bundle
+
+options:
+  -h, --help  show this help message and exit
+  --summary   table offsets only

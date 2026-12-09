@@ -1,0 +1,9 @@
+usage: freya strings [-h] [-f FILTER] [--min-len MIN_LEN] elf
+
+positional arguments:
+  elf
+
+options:
+  -h, --help           show this help message and exit
+  -f, --filter FILTER
+  --min-len MIN_LEN

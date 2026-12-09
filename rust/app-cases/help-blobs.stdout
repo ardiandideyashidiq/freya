@@ -1,0 +1,10 @@
+usage: freya blobs [-h] [--hal HAL] [--all] dump [roots ...]
+
+positional arguments:
+  dump
+  roots       dump-relative ELF paths, e.g. vendor/bin/hw/...
+
+options:
+  -h, --help  show this help message and exit
+  --hal HAL   add the binaries serving every HAL whose name contains this
+  --all       every served HAL, grouped, shared libs last

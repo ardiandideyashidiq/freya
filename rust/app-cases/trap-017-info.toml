@@ -1,0 +1,4 @@
+bin.name = "site-packages"
+args = ["info", ""]
+status.code = 0
+fs.sandbox = true

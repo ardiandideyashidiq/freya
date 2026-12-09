@@ -1,0 +1,5 @@
+bin.name = "site-packages"
+args = ["scan", "👍🏽 thumbs"]
+status.code = 0
+fs.sandbox = true
+fs.base = "trap-007-scan.in"

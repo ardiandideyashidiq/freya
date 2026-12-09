@@ -1,0 +1,5 @@
+bin.name = "site-packages"
+args = ["scan", "日本語"]
+status.code = 0
+fs.sandbox = true
+fs.base = "trap-011-scan.in"

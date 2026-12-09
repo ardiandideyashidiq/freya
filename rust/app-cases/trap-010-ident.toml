@@ -1,0 +1,4 @@
+bin.name = "site-packages"
+args = ["ident", "日本語"]
+status.code = 1
+fs.sandbox = true

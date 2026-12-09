@@ -1,0 +1,7 @@
+usage: freya info [-h] dump
+
+positional arguments:
+  dump
+
+options:
+  -h, --help  show this help message and exit

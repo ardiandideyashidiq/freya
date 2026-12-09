@@ -1,0 +1,8 @@
+usage: freya mods [-h] [--fw] dir
+
+positional arguments:
+  dir         any dir holding .ko files, e.g. the dump root
+
+options:
+  -h, --help  show this help message and exit
+  --fw        only modules that request firmware

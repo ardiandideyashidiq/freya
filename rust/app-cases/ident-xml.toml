@@ -1,0 +1,5 @@
+bin.name = "site-packages"
+args = ["ident", "sample.xml"]
+status.code = 0
+fs.sandbox = true
+fs.base = "ident-xml.in"

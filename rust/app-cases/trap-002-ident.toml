@@ -1,0 +1,4 @@
+bin.name = "site-packages"
+args = ["ident", "héllo wörld"]
+status.code = 1
+fs.sandbox = true

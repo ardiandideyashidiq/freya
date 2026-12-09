@@ -1,0 +1,7 @@
+usage: freya hunt [-h] elfs [elfs ...]
+
+positional arguments:
+  elfs
+
+options:
+  -h, --help  show this help message and exit

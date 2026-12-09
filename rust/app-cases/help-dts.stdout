@@ -1,0 +1,10 @@
+usage: freya dts [-h] [--compat] [--linux TREE] [--mods DIR] files [files ...]
+
+positional arguments:
+  files
+
+options:
+  -h, --help    show this help message and exit
+  --compat      list compatible strings
+  --linux TREE  mainline checkout: tag each compatible bound or VENDOR
+  --mods DIR    stock module dir: name the .ko that drives each compatible
