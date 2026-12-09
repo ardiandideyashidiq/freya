@@ -330,7 +330,7 @@ fn trace_sym(ko: &Ko<'_>, shndx: usize, start: u64, size: u64) -> Vec<Step> {
             continue;
         }
 
-        if mnemonic == "mov"
+        if (mnemonic == "mov" || mnemonic == "movz")
             && ops.len() == 2
             && let Some(ref d) = dst
         {
@@ -340,6 +340,19 @@ fn trace_sym(ko: &Ko<'_>, shndx: usize, start: u64, size: u64) -> Vec<Step> {
             {
                 reg.insert(d.clone(), RegVal::Imm(v));
             } else if matches!(src, "wzr" | "xzr") {
+                reg.insert(d.clone(), RegVal::Imm(0));
+            } else if let Some(val) = reg.get(&xreg(src)).cloned() {
+                reg.insert(d.clone(), val);
+            } else {
+                reg.remove(d);
+            }
+        } else if mnemonic == "orr"
+            && ops.len() == 3
+            && matches!(ops[1], "wzr" | "xzr")
+            && let Some(ref d) = dst
+        {
+            let src = ops[2];
+            if matches!(src, "wzr" | "xzr") {
                 reg.insert(d.clone(), RegVal::Imm(0));
             } else if let Some(val) = reg.get(&xreg(src)).cloned() {
                 reg.insert(d.clone(), val);

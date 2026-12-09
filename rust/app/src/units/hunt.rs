@@ -258,14 +258,19 @@ fn resolve(
                     site.leads.push(s);
                 }
             }
-        } else if matches!(mnemonic, "mov" | "add")
+        } else if matches!(mnemonic, "mov" | "add" | "orr")
             && !ops.is_empty()
             && matches!(ops[0], "x3" | "x4")
         {
             let reg = ops[0];
             if mnemonic == "add" && ops.get(1) == Some(&"sp") {
                 site.key_src = "runtime";
-            } else if mnemonic == "mov" && ops.len() == 2 && ops[1] == "xzr" {
+            } else if (mnemonic == "mov" && ops.len() == 2 && ops[1] == "xzr")
+                || (mnemonic == "orr"
+                    && ops.len() == 3
+                    && matches!(ops[1], "xzr" | "wzr")
+                    && matches!(ops[2], "xzr" | "wzr"))
+            {
                 ptr.remove(reg);
             }
         }

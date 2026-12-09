@@ -33,7 +33,6 @@ pub fn printable_ratio(buf: &[u8]) -> f64 {
 }
 
 /// XOR `buf` with a repeating `key`.
-#[allow(dead_code)]
 pub fn xor(buf: &[u8], key: &[u8]) -> Vec<u8> {
     if key.is_empty() {
         return buf.to_vec();
@@ -46,7 +45,7 @@ pub fn xor(buf: &[u8], key: &[u8]) -> Vec<u8> {
 }
 
 /// Offset of `needle` in `hay`.
-#[allow(dead_code)]
+#[expect(dead_code, reason = "kept for native.py API parity")]
 pub fn find(hay: &[u8], needle: &[u8]) -> Option<usize> {
     if needle.is_empty() {
         return Some(0);
@@ -55,7 +54,6 @@ pub fn find(hay: &[u8], needle: &[u8]) -> Option<usize> {
 }
 
 /// Best single-byte XOR key by printable ratio -> `(key, score)`.
-#[allow(dead_code)]
 pub fn xor1_guess(buf: &[u8]) -> (u8, f64) {
     if buf.is_empty() {
         return (0, 0.0);
@@ -87,7 +85,6 @@ pub fn xor1_guess(buf: &[u8]) -> (u8, f64) {
 }
 
 /// `(offset, length)` of every run of at least `min_len` bytes in `0x20..=0x7e`.
-#[allow(dead_code)]
 pub fn strings(buf: &[u8], min_len: usize) -> Vec<(usize, usize)> {
     let min_len = min_len.max(1);
     let mut out = Vec::new();
@@ -114,7 +111,6 @@ pub fn strings(buf: &[u8], min_len: usize) -> Vec<(usize, usize)> {
 }
 
 /// Every `vendor,name` token matching `[a-z0-9][a-z0-9-]*,[a-z0-9][a-z0-9.+_-]*`.
-#[allow(dead_code)]
 pub fn compat_tokens(buf: &[u8]) -> Vec<String> {
     let mut out = Vec::new();
     let n = buf.len();

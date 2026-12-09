@@ -23,7 +23,7 @@ pub struct ConfigReport {
     pub ksyms_trimmed: bool,
     pub lto: &'static str,
     pub cfi: bool,
-    #[allow(dead_code)]
+    #[expect(dead_code, reason = "kept for ConfigReport parity with Python unit")]
     pub gki_hooks: bool,
     pub vendor_hooks_total: usize,
 }
@@ -102,12 +102,9 @@ pub fn vendor_hooks(syms: &[Symbol]) -> Vec<String> {
     seen.into_iter().map(str::to_owned).collect()
 }
 
-pub fn config(ikconfig_path: &str) -> BTreeMap<String, String> {
+pub fn config_from_bytes(bytes: &[u8]) -> BTreeMap<String, String> {
     let mut out = BTreeMap::new();
-    let Ok(bytes) = fs::read(ikconfig_path) else {
-        return out;
-    };
-    let text = String::from_utf8_lossy(&bytes);
+    let text = String::from_utf8_lossy(bytes);
     for line in text.lines() {
         let trimmed = line.trim();
         if let Some((k, v)) = trimmed.split_once('=')
@@ -137,10 +134,10 @@ fn parse_kernel_version(head: &str) -> Option<String> {
     }
 }
 
-pub fn report(ikconfig_path: &str, elf_path: Option<&str>) -> ConfigReport {
-    let cfg = config(ikconfig_path);
-    let head_bytes = fs::read(ikconfig_path).unwrap_or_default();
-    let head = String::from_utf8_lossy(&head_bytes[..head_bytes.len().min(4096)]);
+pub fn report(ikconfig_path: &str, elf_path: Option<&str>) -> Result<ConfigReport, std::io::Error> {
+    let bytes = fs::read(ikconfig_path)?;
+    let cfg = config_from_bytes(&bytes);
+    let head = String::from_utf8_lossy(&bytes[..bytes.len().min(4096)]);
     let version = parse_kernel_version(&head).unwrap_or_else(|| "unknown".to_owned());
 
     let lto = if cfg.get("CONFIG_LTO_CLANG_FULL").map(String::as_str) == Some("y") {
@@ -160,7 +157,7 @@ pub fn report(ikconfig_path: &str, elf_path: Option<&str>) -> ConfigReport {
         .map(|p| vendor_hooks(&symbols(p)).len())
         .unwrap_or(0);
 
-    ConfigReport {
+    Ok(ConfigReport {
         version,
         toolchain: cfg
             .get("CONFIG_CC_VERSION_TEXT")
@@ -172,7 +169,7 @@ pub fn report(ikconfig_path: &str, elf_path: Option<&str>) -> ConfigReport {
         cfi,
         gki_hooks,
         vendor_hooks_total: hook_count,
-    }
+    })
 }
 
 pub fn run(matches: &ArgMatches) -> Option<ExitCode> {
@@ -213,7 +210,13 @@ pub fn run(matches: &ArgMatches) -> Option<ExitCode> {
     }
     let ikconfig = ikconfig?;
 
-    let rpt = report(&ikconfig, elf.as_deref());
+    let rpt = match report(&ikconfig, elf.as_deref()) {
+        Ok(r) => r,
+        Err(e) => {
+            eprintln!("freya bringup: {ikconfig}: {e}");
+            return Some(ExitCode::from(1));
+        }
+    };
     println!("{rpt}");
     if let Some(ref elf_path) = elf {
         let syms = symbols(elf_path);

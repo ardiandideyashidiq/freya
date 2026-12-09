@@ -42,12 +42,12 @@ pub fn run(matches: &ArgMatches) -> Option<ExitCode> {
             }
             "--min-len" | "--min" => {
                 i += 1;
-                let v: i64 = args.get(i)?.to_string_lossy().parse().ok()?;
-                min_len = v.max(1) as usize;
+                let v: i128 = args.get(i)?.to_string_lossy().parse().ok()?;
+                min_len = v.clamp(1, usize::MAX as i128) as usize;
             }
             _ if s.starts_with("--min-len=") => {
-                let v: i64 = s["--min-len=".len()..].parse().ok()?;
-                min_len = v.max(1) as usize;
+                let v: i128 = s["--min-len=".len()..].parse().ok()?;
+                min_len = v.clamp(1, usize::MAX as i128) as usize;
             }
             _ if s.starts_with('-') => return None,
             _ => {

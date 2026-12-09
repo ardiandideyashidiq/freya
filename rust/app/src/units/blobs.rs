@@ -217,11 +217,11 @@ fn hal_groups(dump: &str) -> (Vec<Group>, Vec<String>) {
             unserved.push(h.name);
             continue;
         }
-        let mut key_set: BTreeSet<String> = served
+        let key_set: BTreeSet<String> = served
             .iter()
             .map(|s| s.binary.trim_start_matches('/').to_owned())
             .collect();
-        let key: Vec<String> = key_set.iter().cloned().collect();
+        let key: Vec<String> = key_set.into_iter().collect();
         let entry = groups.entry(key).or_insert_with(|| Entry {
             names: Vec::new(),
             exact: true,
@@ -237,7 +237,6 @@ fn hal_groups(dump: &str) -> (Vec<Group>, Vec<String>) {
         if !h.source.ends_with("/manifest.xml") {
             entry.extra.push(h.source.clone());
         }
-        key_set.clear();
     }
 
     let mut items: Vec<(Vec<String>, Entry)> = groups.into_iter().collect();

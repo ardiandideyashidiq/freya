@@ -114,7 +114,7 @@ pub fn aes_decrypt(data: &[u8], key: &[u8], mode: &str, iv: &[u8]) -> Result<Vec
     }
 }
 
-#[allow(dead_code)]
+#[expect(dead_code, reason = "kept for decrypt.py API parity")]
 pub fn rc4_decrypt(data: &[u8], key: &[u8]) -> Result<Vec<u8>, String> {
     if key.is_empty() || key.len() > 256 {
         return Err(format!("Incorrect RC4 key length ({} bytes)", key.len()));
@@ -368,7 +368,7 @@ mod tests {
         padded.resize(plain.len() + pad_len, pad_len as u8);
 
         let mut enc = cbc::Encryptor::<Aes128>::new_from_slices(key, iv).unwrap();
-        for chunk in padded.chunks_exact_mut(16) {
+        for chunk in padded.as_chunks_mut::<16>().0 {
             enc.encrypt_block_mut(GenericArray::from_mut_slice(chunk));
         }
 

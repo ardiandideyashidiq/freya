@@ -42,7 +42,7 @@ impl fmt::Display for Hal {
 
 #[derive(Debug, Clone)]
 pub struct Service {
-    #[allow(dead_code)]
+    #[expect(dead_code, reason = "kept for Service parity with hals.py")]
     pub name: String,
     pub binary: String,
     pub interfaces: Vec<String>,

@@ -14,7 +14,6 @@ const MAGICS: &[(&[u8], &str)] = &[
 ];
 
 /// Best-effort format name for a plaintext buffer, else `None`.
-#[allow(dead_code)]
 pub fn sniff(buf: &[u8]) -> Option<&'static str> {
     if buf.is_empty() {
         return None;
@@ -45,7 +44,6 @@ pub fn sniff(buf: &[u8]) -> Option<&'static str> {
     None
 }
 
-#[allow(dead_code)]
 fn trim_ascii_start(mut s: &[u8]) -> &[u8] {
     while let Some((&b, rest)) = s.split_first() {
         if b.is_ascii_whitespace() {
@@ -57,7 +55,6 @@ fn trim_ascii_start(mut s: &[u8]) -> &[u8] {
     s
 }
 
-#[allow(dead_code)]
 fn looks_mnn(buf: &[u8]) -> bool {
     if buf.len() < 64 {
         return false;

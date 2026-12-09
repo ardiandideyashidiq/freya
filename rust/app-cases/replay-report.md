@@ -1,6 +1,6 @@
 # App replay
 
-Build: `rust/app/target/debug/freya`
+Build: `rust/app/target/release/freya`
 
 Passed: 45/60
 
@@ -11,8 +11,9 @@ Fallback rate: not reported by this build
 | Cases | Id | Where | Kind |
 | ---: | --- | --- | --- |
 | 13 | `4892d381` | `stdout` | text |
-| 2 | `a5209fc3` | `stderr` | text |
-| 1 | `924268b2` | `status` | 1→2 |
+| 1 | `92426ab2` | `status` | 1→0 |
+| 1 | `99123aed` | `stderr` | lines missing |
+| 1 | `a5209fc3` | `stderr` | text |
 
 ## Failing cases
 
@@ -370,15 +371,15 @@ stdout:
 
 Arguments: `strings sample.bin --min 18446744073709551616`
 
-at status (1→2)
+at status (1→0)
 
 status:
 
 ```diff
-expected exit code 1, got exit code 2
+expected exit code 1, got exit code 0
 ```
 
-at stderr, line 1, column 1, char 0: expected "⟨T⟩raceback (most r…", got "⟨f⟩reya strings: in…"
+at stderr (lines missing), line 1, length 1856 expected, 0 got
 
 stderr:
 
@@ -416,7 +417,6 @@ stderr:
 -   File "/usr/lib64/python3.15/re/_parser.py", line 670, in _parse
 -     raise OverflowError("the repetition number is too large")
 - OverflowError: the repetition number is too large
-+ freya strings: invalid arguments (try `freya strings --help`)
 ```
 
 ### unknown-cmd

@@ -76,7 +76,7 @@ pub fn compatibles_from_str(text: &str) -> Vec<Compat> {
     let bytes = text.as_bytes();
     let mut i = 0;
     while i < bytes.len() {
-        if text[i..].starts_with("compatible") {
+        if bytes[i..].starts_with(b"compatible") {
             let prev_ok = i == 0 || !(bytes[i - 1].is_ascii_alphanumeric() || bytes[i - 1] == b'_');
             let mut j = i + "compatible".len();
             while j < bytes.len() && bytes[j].is_ascii_whitespace() {
@@ -84,20 +84,19 @@ pub fn compatibles_from_str(text: &str) -> Vec<Compat> {
             }
             if prev_ok && j < bytes.len() && bytes[j] == b'=' {
                 j += 1;
-                if let Some(semi_rel) = text[j..].find(';') {
-                    let rhs = &text[j..j + semi_rel];
+                if let Some(semi_rel) = bytes[j..].iter().position(|&b| b == b';') {
+                    let rhs = &bytes[j..j + semi_rel];
                     let mut k = 0;
-                    let rhs_b = rhs.as_bytes();
-                    while k < rhs_b.len() {
-                        if rhs_b[k] == b'"' {
+                    while k < rhs.len() {
+                        if rhs[k] == b'"' {
                             k += 1;
                             let start = k;
-                            while k < rhs_b.len() && rhs_b[k] != b'"' {
+                            while k < rhs.len() && rhs[k] != b'"' {
                                 k += 1;
                             }
-                            if k < rhs_b.len() {
-                                let s = &rhs[start..k];
-                                *counts.entry(s.to_owned()).or_insert(0) += 1;
+                            if k < rhs.len() {
+                                let s = String::from_utf8_lossy(&rhs[start..k]).into_owned();
+                                *counts.entry(s).or_insert(0) += 1;
                                 k += 1;
                             }
                         } else {
@@ -231,6 +230,7 @@ mod tests {
     #[test]
     fn extracts_dts_compatibles() {
         let dts = r#"
+/* comment with non-ASCII UTF-8: café résumé */
 / {
     compatible = "vendor,board", "mediatek,mt6789";
     node {

@@ -11,7 +11,7 @@ use crate::core::native;
 #[derive(Debug, Clone, Default)]
 pub struct Module {
     pub name: String,
-    #[allow(dead_code)]
+    #[expect(dead_code, reason = "kept for Module parity with mods.py")]
     pub path: String,
     pub compats: Vec<String>,
     pub depends: Vec<String>,
