@@ -70,3 +70,32 @@ def closure(dump: str, roots: list[str], index: Index | None = None) -> Closure:
             else:
                 out.missing.setdefault(lib, rel)
     return out
+
+
+def sections(dump: str, groups: list[tuple[str, list[str], list[str]]]):
+    """groups of (title, ELF roots, extra files) -> ([(title, files)], shared, Closure).
+    a lib pulled in by more than one group moves to shared, every file is listed once."""
+    idx = Index(dump)
+    total = Closure()
+    per = []
+    for title, roots, extra in groups:
+        c = closure(dump, roots, idx)
+        total.system |= c.system
+        for lib, user in c.missing.items():
+            total.missing.setdefault(lib, user)
+        per.append((title, set(roots), c.blobs + extra))
+    users = {}
+    for _, _, files in per:
+        for f in set(files):
+            users[f] = users.get(f, 0) + 1
+    roots = set().union(*(r for _, r, _ in per)) if per else set()
+    shared = sorted(f for f, n in users.items() if n > 1 and f not in roots)
+    seen = set(shared)
+    out = []
+    for title, _, files in per:
+        mine = [f for f in dict.fromkeys(files) if f not in seen]
+        seen.update(mine)
+        if mine:
+            out.append((title, mine))
+    total.blobs = [f for _, fs in out for f in fs] + shared
+    return out, shared, total

@@ -217,6 +217,28 @@ def test_blobs_closure_vendor_system_missing():
         blobs.needed = real
 
 
+def test_blobs_sections_shared_once():
+    import tempfile
+    from freya import blobs
+    deps = {"vendor/bin/hw/a": ["liba.so", "libc2.so"], "vendor/bin/hw/b": ["libc2.so"]}
+    real = blobs.needed
+    try:
+        with tempfile.TemporaryDirectory() as root:
+            blobs.needed = lambda p: (
+                True, deps.get(os.path.relpath(p, root).replace(os.sep, "/"), []))
+            for rel in ("vendor/bin/hw/a", "vendor/bin/hw/b", "vendor/lib64/liba.so",
+                        "vendor/lib64/libc2.so"):
+                _write(root, rel, "")
+            secs, shared, c = blobs.sections(root, [("A", ["vendor/bin/hw/a"], ["vendor/etc/init/a.rc"]),
+                                                    ("B", ["vendor/bin/hw/b"], [])])
+            assert secs == [("A", ["vendor/bin/hw/a", "vendor/lib64/liba.so", "vendor/etc/init/a.rc"]),
+                            ("B", ["vendor/bin/hw/b"])]
+            assert shared == ["vendor/lib64/libc2.so"]
+            assert len(c.blobs) == len(set(c.blobs)) == 5
+    finally:
+        blobs.needed = real
+
+
 def _run():
     fns = [v for k, v in sorted(globals().items()) if k.startswith("test_")]
     for fn in fns:

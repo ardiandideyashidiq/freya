@@ -14,6 +14,7 @@
     freya mods   <dir>             .ko inventory: DT compatibles, deps, firmware, vermagic
     freya hals   <dump>            vendor HALs from VINTF, and the binary serving each
     freya blobs  <dump> <elf>...   vendor blob closure, proprietary-files.txt ready
+    freya blobs  <dump> --all      every served HAL, one section each
 """
 from __future__ import annotations
 
@@ -220,7 +221,52 @@ def _cmd_hals(a) -> int:
     return 0
 
 
+def _hal_groups(dump: str):
+    """HALs that share a serving binary set become one group, rc and VINTF fragment included."""
+    svcs = hals.services(dump)
+    groups, unserved = {}, []
+    for h in hals.manifests(dump):
+        served, exact = hals.serving(h, svcs)
+        if not served:
+            unserved.append(h.name)
+            continue
+        key = tuple(sorted({s.binary.lstrip("/") for s in served}))
+        g = groups.setdefault(key, {"names": [], "exact": True, "extra": []})
+        if h.name not in g["names"]:
+            g["names"].append(h.name)
+        g["exact"] &= exact
+        g["extra"] += [s.source for s in served]
+        if not h.source.endswith("/manifest.xml"):
+            g["extra"].append(h.source)
+    out = [(", ".join(g["names"]) + ("" if g["exact"] else "  (guess)"), list(key),
+            list(dict.fromkeys(g["extra"]))) for key, g in sorted(groups.items(), key=lambda kv: kv[1]["names"][0])]
+    return out, unserved
+
+
+def _blobs_all(a) -> int:
+    groups, unserved = _hal_groups(a.dump)
+    secs, shared, c = blobs.sections(a.dump, groups)
+    for title, files in secs:
+        print(f"# {title}")
+        for f in files:
+            print(f)
+        print()
+    if shared:
+        print("# shared")
+        for f in shared:
+            print(f)
+    print(f"{len(secs)} HAL group(s), {len(c.blobs)} vendor file(s), {len(shared)} shared,"
+          f" {len(c.system)} lib(s) from system", file=sys.stderr)
+    for name in unserved:
+        print(f"no binary found for {name}", file=sys.stderr)
+    for lib, user in c.missing.items():
+        print(f"missing {lib}  (needed by {user})", file=sys.stderr)
+    return 0
+
+
 def _cmd_blobs(a) -> int:
+    if a.all:
+        return _blobs_all(a)
     roots = list(a.roots)
     if a.hal:
         svcs = hals.services(a.dump)
@@ -318,6 +364,7 @@ def build_parser() -> argparse.ArgumentParser:
     s.add_argument("dump")
     s.add_argument("roots", nargs="*", help="dump-relative ELF paths, e.g. vendor/bin/hw/...")
     s.add_argument("--hal", help="add the binaries serving every HAL whose name contains this")
+    s.add_argument("--all", action="store_true", help="every served HAL, grouped, shared libs last")
     s.set_defaults(fn=_cmd_blobs)
 
     s = sub.add_parser("info", help="device identity across partitions")

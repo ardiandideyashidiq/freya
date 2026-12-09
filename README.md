@@ -206,6 +206,25 @@ checklist for a GSI or ROM port: every `vendor.transsion.*` and
 ```sh
 python -m freya blobs dump --hal fingerprint > proprietary-files.txt
 python -m freya blobs dump vendor/bin/hw/android.hardware.health@2.1-service
+python -m freya blobs dump --all > proprietary-files.txt
+```
+
+`--all` walks every HAL that has a serving binary. HALs served by the
+same binary share one `# section`, with the rc file and VINTF fragment
+listed next to the binary. A lib that two sections pull in moves to
+`# shared` at the end, so every path is listed once. A section built
+from a binary name match is marked `(guess)`, HALs with no binary go to
+stderr. Tecno X6886 dump, 1.1 s
+
+```
+# android.hardware.light
+vendor/bin/hw/android.hardware.lights-service.mediatek
+vendor/lib64/android.hardware.light-V2-ndk.so
+vendor/lib64/vendor.mediatek.hardware.mtklight-V1-ndk.so
+vendor/etc/init/lights-mtk-default.rc
+vendor/etc/vintf/manifest/lights-mtk-default.xml
+
+44 HAL group(s), 305 vendor file(s), 48 shared
 ```
 
 Follows `DT_NEEDED` from the given ELFs (or from the binaries serving
