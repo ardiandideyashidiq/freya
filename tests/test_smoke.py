@@ -1,0 +1,69 @@
+"""Self-contained checks: no firmware dump required. Run with:
+    python -m pytest tests/        (or)   python tests/test_smoke.py
+"""
+import os
+import sys
+
+sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
+
+from freya import decrypt, ident, native, verify  # noqa: E402
+
+
+def test_entropy_bounds():
+    assert native.entropy(b"\x00" * 1000) == 0.0
+    assert native.entropy(bytes(range(256)) * 4) > 7.9
+
+
+def test_xor_roundtrip():
+    data, key = b"hello transsion dev" * 10, b"\x5a\x3c"
+    assert native.xor(native.xor(data, key), key) == data
+
+
+def test_xor1_guess_recovers_key():
+    # Mixed bytes make 0x5a the only key that maps everything to printable.
+    plain = bytes(range(0x20, 0x7f)) * 8
+    enc = native.xor(plain, b"\x5a")
+    k, score = native.xor1_guess(enc)
+    assert score > 0.99
+    assert native.printable_ratio(native.xor(enc, bytes([k]))) > 0.99
+
+
+def test_aes_cbc_roundtrip_and_confirm():
+    from Crypto.Cipher import AES
+    key, iv = b"0123456789abcdef", b"\x00" * 16
+    plain = b"<?xml version='1.0'?>\n<root>ok</root>\n"
+    pad = 16 - len(plain) % 16
+    enc = AES.new(key, AES.MODE_CBC, iv).encrypt(plain + bytes([pad]) * pad)
+    out = decrypt.aes(enc, key, "cbc", iv)
+    assert out == plain
+    assert verify.sniff(out) == "xml"
+
+
+def test_ident_vendor_extension():
+    info = ident.classify(os.urandom(4096), "PowerXtendConfig.xenc")
+    assert info.label == "transsion-xenc" and info.likely_encrypted
+
+
+def test_ident_detects_plain_xml():
+    info = ident.classify(b"<?xml version='1.0'?><a/>" + b" " * 200, "x.xml")
+    assert info.label == "xml" and not info.likely_encrypted
+
+
+def test_bl_decode():
+    from freya.hunt import _bl_target
+    # BL +0: opcode 0x94000000 at addr 0x1000 -> target 0x1000
+    assert _bl_target(0x94000000, 0x1000) == 0x1000
+    # BL -4: imm26 = 0x3FFFFFF -> target addr-4
+    assert _bl_target(0x97FFFFFF, 0x1000) == 0x1000 - 4
+
+
+def _run():
+    fns = [v for k, v in sorted(globals().items()) if k.startswith("test_")]
+    for fn in fns:
+        fn()
+        print(f"ok  {fn.__name__}")
+    print(f"\n{len(fns)} passed; native={'yes' if native.HAVE_NATIVE else 'fallback'}")
+
+
+if __name__ == "__main__":
+    _run()
