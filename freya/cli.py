@@ -1,0 +1,175 @@
+# SPDX-License-Identifier: MIT
+"""freya command line.
+
+    freya scan   <dump>            map encrypted blobs + crypto libs
+    freya ident  <file>...         identify a blob
+    freya hunt   <elf>...          find EVP cipher sites / static keys
+    freya strings <elf> [-f PAT]   filtered ASCII strings
+    freya decrypt <file> ...       decrypt with a known key, or try fallbacks
+    freya bringup <ikconfig> [elf] kernel config + symtab report for bringup
+"""
+from __future__ import annotations
+
+import argparse
+import json
+import os
+import sys
+
+from . import __version__, bringup, decrypt, hunt, ident, native, scan, verify
+
+
+def _read(path: str) -> bytes:
+    with open(path, "rb") as fh:
+        return fh.read()
+
+
+def _cmd_scan(a) -> int:
+    records = scan.scan(a.dump, a.min_size)
+    enc = scan.encrypted(records)
+    if a.json:
+        print(json.dumps(scan.to_dicts(enc if a.encrypted_only else records), indent=2))
+        return 0
+    rows = enc if a.encrypted_only else records
+    rows.sort(key=lambda r: (not r.encrypted, -r.entropy))
+    for r in rows:
+        flag = "ENC" if r.encrypted else "   "
+        print(f"{flag} {r.entropy:5.2f} {r.size:>12} {r.label:<20} {r.path}"
+              + (f"  # {r.note}" if r.note else ""))
+    libs = scan.crypto_libs(records)
+    print(f"\n{len(enc)} encrypted candidate(s), {len(records)} file(s), "
+          f"{len(libs)} ELF(s). Run `freya hunt` on the vendor libraries.",
+          file=sys.stderr)
+    return 0
+
+
+def _cmd_ident(a) -> int:
+    for path in a.files:
+        info = ident.classify(_read(path)[:1 << 16], path)
+        tag = "encrypted" if info.likely_encrypted else "plain"
+        print(f"{path}: {info.label} ({tag}) entropy={info.entropy:.2f} "
+              f"size={info.size}" + (f" :: {info.note}" if info.note else ""))
+    return 0
+
+
+def _cmd_hunt(a) -> int:
+    for path in a.elfs:
+        sites = hunt.analyze(path)
+        print(f"== {path}")
+        if not sites:
+            print("   no EVP cipher-init sites (not aarch64, or no static BoringSSL)")
+        for s in sites:
+            print(f"   {s}")
+            if s.leads:
+                print(f"      leads: {', '.join(s.leads[:8])}")
+    return 0
+
+
+def _cmd_strings(a) -> int:
+    for off, s in hunt.strings(a.elf, a.filter, a.min_len):
+        print(f"{off:#010x}  {s}")
+    return 0
+
+
+def _cmd_decrypt(a) -> int:
+    blob = _read(a.file)
+    key = bytes.fromhex(a.key) if a.key else None
+    iv = bytes.fromhex(a.iv) if a.iv else b"\x00" * 16
+
+    res = None
+    if key and a.format == "xenc":
+        res = decrypt.xenc(blob, key, iv)
+    elif key and a.format == "encry-mnn":
+        res = decrypt.encry_mnn(blob, key, a.mode, iv)
+    elif key:
+        plain = decrypt.aes(blob, key, a.mode, iv)
+        res = decrypt.Result(plain, f"aes-{len(key)*8}-{a.mode}", verify.sniff(plain))
+
+    if res is None:
+        results = decrypt.try_all(blob, key)
+        if not results:
+            print("no scheme produced recognisable plaintext; key likely "
+                  "runtime-derived (see `freya hunt`)", file=sys.stderr)
+            return 2
+        res = results[0]
+
+    out = a.out or (a.file + ".dec")
+    with open(out, "wb") as fh:
+        fh.write(res.data)
+    status = f"confirmed {res.confirmed}" if res.ok else "UNCONFIRMED (check output)"
+    print(f"{res.scheme}: wrote {len(res.data)} bytes -> {out} [{status}]")
+    return 0 if res.ok else 3
+
+
+def _cmd_bringup(a) -> int:
+    rpt = bringup.report(a.ikconfig, a.elf)
+    print(rpt)
+    if a.elf:
+        syms = bringup.symbols(a.elf)
+        out = a.out or (a.elf + ".kallsyms")
+        n = bringup.write_kallsyms(syms, out)
+        print(f"\nwrote {n} symbols -> {out} (use when /proc/kallsyms is stripped)")
+        if a.hooks:
+            hooks = bringup.vendor_hooks(syms)
+            print(f"\nvendor hook surface ({len(hooks)}):")
+            for h in hooks:
+                print(f"  {h}")
+    return 0
+
+
+def build_parser() -> argparse.ArgumentParser:
+    p = argparse.ArgumentParser(prog="freya", description=__doc__,
+                                formatter_class=argparse.RawDescriptionHelpFormatter)
+    p.add_argument("--version", action="version", version=f"freya {__version__}")
+    p.add_argument("--no-native", action="store_true",
+                   help="ignore the C fast core (diagnostic)")
+    sub = p.add_subparsers(dest="cmd", required=True)
+
+    s = sub.add_parser("scan", help="map a firmware dump")
+    s.add_argument("dump")
+    s.add_argument("--min-size", type=int, default=64)
+    s.add_argument("--encrypted-only", action="store_true")
+    s.add_argument("--json", action="store_true")
+    s.set_defaults(fn=_cmd_scan)
+
+    s = sub.add_parser("ident", help="identify blobs")
+    s.add_argument("files", nargs="+")
+    s.set_defaults(fn=_cmd_ident)
+
+    s = sub.add_parser("hunt", help="static crypto analysis of ELFs")
+    s.add_argument("elfs", nargs="+")
+    s.set_defaults(fn=_cmd_hunt)
+
+    s = sub.add_parser("strings", help="filtered ASCII strings of an ELF")
+    s.add_argument("elf")
+    s.add_argument("-f", "--filter", default="")
+    s.add_argument("--min-len", type=int, default=6)
+    s.set_defaults(fn=_cmd_strings)
+
+    s = sub.add_parser("decrypt", help="decrypt a blob")
+    s.add_argument("file")
+    s.add_argument("-k", "--key", help="hex key")
+    s.add_argument("--iv", help="hex IV (default 16 zero bytes)")
+    s.add_argument("-m", "--mode", default="cbc", choices=["cbc", "ecb", "ctr", "cfb"])
+    s.add_argument("-F", "--format", choices=["xenc", "encry-mnn"],
+                   help="vendor envelope to strip before decrypt")
+    s.add_argument("-o", "--out")
+    s.set_defaults(fn=_cmd_decrypt)
+
+    s = sub.add_parser("bringup", help="kernel config + symtab for GKI bringup")
+    s.add_argument("ikconfig", help="path to extracted ikconfig (bootRE/ikconfig)")
+    s.add_argument("elf", nargs="?", help="boot.elf, to also dump .symtab")
+    s.add_argument("--hooks", action="store_true", help="list vh/rvh hook names")
+    s.add_argument("-o", "--out", help="kallsyms output path")
+    s.set_defaults(fn=_cmd_bringup)
+    return p
+
+
+def main(argv: list[str] | None = None) -> int:
+    args = build_parser().parse_args(argv)
+    if args.no_native:
+        native.HAVE_NATIVE = False
+    return args.fn(args)
+
+
+if __name__ == "__main__":
+    sys.exit(main())
