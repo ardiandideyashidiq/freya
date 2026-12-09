@@ -28,3 +28,8 @@ yaxpeax-arch = "0.3"
 yaxpeax-arm = "0.3"
 
 [workspace]
+
+[profile.release]
+lto = "thin"
+codegen-units = 1
+strip = "symbols"
