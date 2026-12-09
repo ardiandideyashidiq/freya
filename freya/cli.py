@@ -10,6 +10,7 @@
     freya dts    <dtb|dts>...      decompile and list compatible strings
     freya lk     <lk.img>          MTK packed images + LK panel init tables
     freya panel  <ko> [func]       DSI/GPIO/delay sequence of a panel .ko
+    freya info   <dump>            device identity, one prop per row, one partition per column
     freya mods   <dir>             .ko inventory: DT compatibles, deps, firmware, vermagic
 """
 from __future__ import annotations
@@ -19,7 +20,7 @@ import json
 import os
 import sys
 
-from . import (__version__, bringup, decrypt, dts, hunt, ident, lk, mods, native,
+from . import (__version__, bringup, decrypt, dts, hunt, ident, info, lk, mods, native,
                panel, scan, verify)
 
 
@@ -176,6 +177,18 @@ def _cmd_panel(a) -> int:
     return 0
 
 
+def _cmd_info(a) -> int:
+    parts = info.partitions(a.dump)
+    for key, vals in info.table(parts):
+        if len(set(vals.values())) == 1:
+            print(f"{key} = {next(iter(vals.values()))}  [{' '.join(vals)}]")
+            continue
+        print(f"{key}")
+        for part, val in vals.items():
+            print(f"    {part:<12} {val}")
+    return 0
+
+
 def _cmd_mods(a) -> int:
     found = mods.scan(a.dir)
     for magic in sorted({m.vermagic for m in found}):
@@ -264,6 +277,9 @@ def build_parser() -> argparse.ArgumentParser:
     s.add_argument("--fw", action="store_true", help="only modules that request firmware")
     s.set_defaults(fn=_cmd_mods)
 
+    s = sub.add_parser("info", help="device identity across partitions")
+    s.add_argument("dump")
+    s.set_defaults(fn=_cmd_info)
     return p
 
 

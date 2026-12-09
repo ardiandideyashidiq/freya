@@ -31,6 +31,29 @@ A small C core (`native/fast.c`) carries the hot loops, entropy, xor,
 substring search, so a multi GB dump still scans fast. Without a compiler
 freya drops to a pure python fallback and keeps working, just slower.
 
+## first hour on a new dump
+
+```sh
+python -m freya info dump                     what is this device, really
+python -m freya mods dump --fw                which blobs the kernel side loads
+python -m freya dts dump/dtbo/*.dtb --linux ~/linux --mods dump
+python -m freya scan dump --encrypted-only    what the vendor locked up
+```
+
+Works the same on any itel, Tecno or Infinix dump. The `info` grid alone
+answers most porting questions before anything gets flashed:
+
+```
+ro.build.version.sdk
+    system       33
+    vendor_boot  31
+ro.vndk.version = 31  [vendor vendor_boot]
+ro.virtual_ab.enabled = true  [vendor vendor_boot]
+```
+
+System is Android 13 on an Android 12 vendor (VNDK 31): a GSI has to
+carry VNDK 31, and a ROM port keeps this vendor or rebuilds it.
+
 ## install
 
 ```sh
@@ -125,6 +148,19 @@ site so the next step (pulling the key off a live device) has a target.
 |------|----------|--------|
 | `*.xenc` (lucid/PowerXtend) | none | AES-128-CBC, device key |
 | `*_encry.mnn` (easypic AI models) | 0x30 byte header, then ciphertext | AES, key TBD |
+
+## device identity
+
+```sh
+python -m freya info dump
+```
+
+Reads every `build.prop`, `default.prop` and `prop.default` in the dump
+and prints one key per row, one partition per column. Keys that agree
+collapse to one line, keys that differ list each partition. The
+differences are the point: brand, SDK, security patch and fingerprint
+often disagree between system, vendor and product on Transsion builds,
+since vendor stays on the launch release while system gets updated.
 
 ## kernel modules
 
@@ -274,7 +310,7 @@ not. The trade-off is that it does not follow branches:
 ## layout
 
 ```
-freya/      ident, scan, hunt, decrypt, verify, mods, bringup, dts, lk, panel, native, cli
+freya/      ident, scan, hunt, decrypt, verify, info, mods, bringup, dts, lk, panel, native, cli
 native/     fast.c + build.sh
 tests/      self-contained smoke checks
 ```

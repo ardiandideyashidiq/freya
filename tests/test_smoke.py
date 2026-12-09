@@ -131,6 +131,19 @@ def test_mods_parse_modinfo():
     assert mods.by_compat([m, twin]) == {"focaltech,fts": ["focaltech_ft8057s_spi"]}
 
 
+def test_info_table_per_partition():
+    import tempfile
+    from freya import info
+    with tempfile.TemporaryDirectory() as root:
+        for part, sdk in (("system", "33"), ("vendor", "31")):
+            os.makedirs(os.path.join(root, part))
+            with open(os.path.join(root, part, "build.prop"), "w") as f:
+                f.writelines([f"ro.build.version.sdk={sdk}", os.linesep,
+                              "# ro.vndk.version=30", os.linesep])
+        rows = dict(info.table(info.partitions(root)))
+        assert rows == {"ro.build.version.sdk": {"system": "33", "vendor": "31"}}
+
+
 def _run():
     fns = [v for k, v in sorted(globals().items()) if k.startswith("test_")]
     for fn in fns:
