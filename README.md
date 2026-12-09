@@ -5,33 +5,13 @@ your own device and your own dump. Nothing is tied to one model: the asset
 and kernel layers work on any Transsion dump, the bootloader and panel
 tools on any MediaTek one (Unisoc devices have no LK, see below).
 
-```
-                      YOUR DUMP
-                          |
-        +-----------------+-----------------+
-        |                                   |
-   KERNEL LAYER                        ASSET LAYER
-   no public source                    AES-wrapped vendor
-   for Transsion GKI                   blobs (.xenc, mnn)
-        |                                   |
-   bootRE/boot.elf  ---+               vendor/lib64/*.so
-   bootRE/ikconfig  ---|                     |
-        |              |               hunt.analyze()
-   freya bringup        |              finds EVP call site,
-   kallsyms + build      |             names cipher, pins
-   config report          |            down key origin
-        |              |                     |
-        +------ module-sig / ksym      static / runtime / indirect
-                trim / hook surface           |
-                a vendor .ko sees        freya decrypt
-                                         once a key is known
-```
+![Figure 1](docs/overview.svg)
 
 A small C core (`native/*.c`, one file per job) carries the hot loops:
 entropy, xor, substring and string search, ELF section and `DT_NEEDED`
 lookup, binding token scan, LK table scan. File reads run on a thread
-pool. Without a compiler
-freya drops to a pure python fallback with the same output, just slower.
+pool. Without a compiler freya drops to a pure python fallback with the
+same output, just slower.
 
 ```
 itel RS4 dump, wall time incl. ~0.4 s interpreter start
@@ -54,8 +34,11 @@ python -m freya scan dump --encrypted-only    what the vendor locked up
 python -m freya blobs dump --hal fingerprint  blob list for proprietary-files.txt
 ```
 
+![Figure 2](docs/porting.svg)
+
 Works the same on any itel, Tecno or Infinix dump. The `info` grid alone
-answers most porting questions before anything gets flashed:
+answers most porting questions before anything gets flashed. Example
+output, itel RS4:
 
 ```
 ro.build.version.sdk
@@ -65,8 +48,9 @@ ro.vndk.version = 31  [vendor vendor_boot]
 ro.virtual_ab.enabled = true  [vendor vendor_boot]
 ```
 
-System is Android 13 on an Android 12 vendor (VNDK 31): a GSI has to
-carry VNDK 31, and a ROM port keeps this vendor or rebuilds it.
+There system is Android 13 on an Android 12 vendor, so a GSI has to
+carry the vendor's VNDK and a ROM port keeps that vendor or rebuilds it.
+Other devices print their own values, nothing here is hardcoded.
 
 ## install
 
@@ -311,13 +295,7 @@ finds. That table is the panel init sequence LK sends before the kernel
 loads, so a mainline panel driver can take it from the stock bootloader
 instead of guessing.
 
-```c
-struct LCM_setting_table {
-	u32 cmd;            /* 0xfffc delay, 0xfffd end */
-	u8  count;          /* param count, or ms for a delay */
-	u8  para_list[123];
-};                      /* 128 bytes per entry */
-```
+![Figure 3](docs/lcm.svg)
 
 Tables are found by shape, runs of valid 128 byte entries, not by end
 marker: stock tables often stop on a zeroed slot because the caller
