@@ -7,6 +7,7 @@
     freya strings <elf> [-f PAT]   filtered ASCII strings
     freya decrypt <file> ...       decrypt with a known key, or try fallbacks
     freya bringup <ikconfig> [elf] kernel config + symtab report for bringup
+    freya dts    <dtb|dts>...      decompile and list compatible strings
 """
 from __future__ import annotations
 
@@ -15,7 +16,7 @@ import json
 import os
 import sys
 
-from . import __version__, bringup, decrypt, hunt, ident, native, scan, verify
+from . import __version__, bringup, decrypt, dts, hunt, ident, native, scan, verify
 
 
 def _read(path: str) -> bytes:
@@ -116,6 +117,18 @@ def _cmd_bringup(a) -> int:
     return 0
 
 
+def _cmd_dts(a) -> int:
+    for path in a.files:
+        dts_path = path
+        if path.endswith(".dtb"):
+            dts_path = dts.decompile(path)
+            print(f"{path} -> {dts_path}")
+        if a.compat:
+            for c in dts.compatibles(dts_path):
+                print(f"  {c.count:3d}  {c.string}")
+    return 0
+
+
 def build_parser() -> argparse.ArgumentParser:
     p = argparse.ArgumentParser(prog="freya", description=__doc__,
                                 formatter_class=argparse.RawDescriptionHelpFormatter)
@@ -161,6 +174,11 @@ def build_parser() -> argparse.ArgumentParser:
     s.add_argument("--hooks", action="store_true", help="list vh/rvh hook names")
     s.add_argument("-o", "--out", help="kallsyms output path")
     s.set_defaults(fn=_cmd_bringup)
+
+    s = sub.add_parser("dts", help="decompile a dtb, list compatible strings")
+    s.add_argument("files", nargs="+")
+    s.add_argument("--compat", action="store_true", help="list compatible strings")
+    s.set_defaults(fn=_cmd_dts)
     return p
 
 

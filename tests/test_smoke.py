@@ -6,7 +6,7 @@ import sys
 
 sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 
-from freya import decrypt, ident, native, verify  # noqa: E402
+from freya import decrypt, dts, ident, native, verify  # noqa: E402
 
 
 def test_entropy_bounds():
@@ -55,6 +55,20 @@ def test_bl_decode():
     assert _bl_target(0x94000000, 0x1000) == 0x1000
     # BL -4: imm26 = 0x3FFFFFF -> target addr-4
     assert _bl_target(0x97FFFFFF, 0x1000) == 0x1000 - 4
+
+
+def test_dts_compatibles(tmp_path=None):
+    import tempfile
+    src = ('/ { a { compatible = "mediatek,foo", "generic,bar"; }; '
+           'b { compatible = "mediatek,foo"; }; };')
+    with tempfile.NamedTemporaryFile("w", suffix=".dts", delete=False) as f:
+        f.write(src)
+        path = f.name
+    try:
+        rows = {c.string: c.count for c in dts.compatibles(path)}
+        assert rows == {"mediatek,foo": 2, "generic,bar": 1}
+    finally:
+        os.unlink(path)
 
 
 def _run():

@@ -111,10 +111,25 @@ site so the next step (pulling the key off a live device) has a target.
 | `*.xenc` (lucid/PowerXtend) | none | AES-128-CBC, device key |
 | `*_encry.mnn` (easypic AI models) | 0x30 byte header, then ciphertext | AES, key TBD |
 
+## device tree
+
+```sh
+python -m freya dts dump/vendor_dtbimg/*.dtb --compat
+```
+
+Decompiles a `.dtb` with `dtc` (must be on PATH) and lists every distinct
+`compatible` string with how many nodes use it. Useful for mainline
+bringup, cross-check each string against `Documentation/devicetree/
+bindings/` to see what already has a mainline binding and what a vendor
+invented on its own. On the itel RS4 dump this pulled 440 distinct
+compatible strings out of the base MT6789 platform tree, most of them
+standard arm/mediatek bindings, the rest are vendor-only and would need
+a binding written before any of this goes near a mainline devicetree.
+
 ## layout
 
 ```
-freya/      ident, scan, hunt, decrypt, verify, bringup, native, cli
+freya/      ident, scan, hunt, decrypt, verify, bringup, dts, native, cli
 native/     fast.c + build.sh
 tests/      self-contained smoke checks
 ```
