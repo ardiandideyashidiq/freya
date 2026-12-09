@@ -39,3 +39,9 @@ Decision: Port and wire subcommands in three batches:
 - Batch 3: `lk`, `bringup`, `decrypt`, `hunt`, `strings`, `panel`
 Stop for user review after each batch. Keep the Python original in place as reference until final cutover is approved.
 Consequences: The app stays runnable via `rust/app` at every step, with fallback rate decreasing batch by batch.
+
+## ADR-007: Clean Rust error messages instead of Python tracebacks
+Status: accepted (2026-12-09)
+Context: Uncaught Python exceptions (such as `FileNotFoundError` in `ident` on a missing file) emit a multi-line Python traceback to `stderr` with exit code `1`.
+Decision: Replace uncaught Python tracebacks with clean single-line Rust error messages (`freya <cmd>: <detail>`) while preserving the exact exit code (`1`), and normalize/update the affected `.stderr` expectations in `rust/app-cases/` with `[..]` for OS-specific error text.
+Consequences: CLI users get clean diagnostics across Linux and Windows without reproducing Python stack frames.

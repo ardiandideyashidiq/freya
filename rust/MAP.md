@@ -10,6 +10,7 @@ See [DECISIONS.md](DECISIONS.md):
 - ADR-004: External Dependencies
 - ADR-005: Targets & Toolchain
 - ADR-006: Checkpoints & Cutover
+- ADR-007: Clean Rust error messages instead of Python tracebacks
 
 ## Research
 - `capstone`: done -> [research/capstone.md](research/capstone.md)
@@ -21,10 +22,10 @@ See [DECISIONS.md](DECISIONS.md):
 ### Batch 1
 | Unit / Command | State | Notes |
 | --- | --- | --- |
-| Core / native (`native.py`, `native/*.c`, `verify.py`) | open | Pure Rust replacement for C hot loops |
-| `ident` | open | Blob identification |
-| `scan` | open | Firmware dump mapping |
-| `info` | open | Device identity across partitions |
+| Core / native (`native.py`, `native/*.c`, `verify.py`) | done (2026-12-09) | Pure Rust replacement for C hot loops; 4 unit tests passing |
+| `ident` | done (2026-12-09) | Blob identification; 2 unit tests + replay passing |
+| `scan` | done (2026-12-09) | Firmware dump mapping; replay passing |
+| `info` | done (2026-12-09) | Device identity across partitions; 1 unit test + replay passing |
 
 ### Batch 2
 | Unit / Command | State | Notes |

@@ -1,21 +1,20 @@
 # Handoff: freya Rust Port
 
 ## Current State
-- **Milestone 0 complete**:
-  - Decisions recorded in [MAP.md](MAP.md) and [DECISIONS.md](DECISIONS.md).
-  - Domain terms seeded in [GLOSSARY.md](GLOSSARY.md).
-  - External dependencies researched in [research/capstone.md](research/capstone.md), [research/pycryptodome.md](research/pycryptodome.md), and [research/pyelftools.md](research/pyelftools.md).
-  - Whole-app cases recorded in [app-cases/](app-cases/) (60/60 passing on original).
-  - Rust front door scaffolded in [app/](app/) (`60/60 cases passed`, `Fallback rate: 100.0% (60/60)`).
-- **Wave / Batch**: Ready to start **Batch 1** (core/native + `ident`, `scan`, `info`).
+- **Batch 1 complete** (core/native, `ident`, `scan`, `info`):
+  - `cargo fmt --check` & `cargo clippy -- -D warnings`: clean.
+  - `cargo test`: 7 passed.
+  - `rust-anything app replay . --build rust/app/target/debug/app`: **60/60 cases passed**.
+  - **Fallback rate**: **41.7% (25/60)** (down from 100.0%).
+- **Next**: **Batch 2** (`mods`, `hals`, `blobs`, `dts`).
 
 ## Next Steps
-1. Claim the first unit in [MAP.md](MAP.md) (Batch 1: core/native + `ident`, `scan`, `info`).
+1. Claim Batch 2 units in [MAP.md](MAP.md) (`mods`, `hals`, `blobs`, `dts`).
 2. Run `rust-anything rules .` before writing Rust code.
-3. Port units, pass `rust-anything gate`, wire into [app/](app/) via `rust-anything app wire`, and verify `rust-anything app replay . --build rust/app/target/debug/app` passes 60/60 with decreasing fallback rate.
+3. Port Batch 2 units into [app/](app/), verify `cargo fmt`/`clippy`/`test`, and confirm `rust-anything app replay . --build rust/app/target/debug/app` passes 60/60 with a lower fallback rate.
 
 ## References
 - Skill: `/home/rd/.agents/skills/rust-anything/whole-app.md`
 - Plan & Claims: [MAP.md](MAP.md)
-- Decisions: [DECISIONS.md](DECISIONS.md)
+- Decisions: [DECISIONS.md](DECISIONS.md) (see ADR-007 on clean Rust error messages)
 - Last Replay Report: [app-cases/replay-report.md](app-cases/replay-report.md)

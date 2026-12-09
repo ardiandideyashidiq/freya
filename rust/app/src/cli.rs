@@ -13,11 +13,21 @@ fn rest() -> Arg {
         .value_parser(value_parser!(OsString))
 }
 
+fn passthrough_subcommand(name: &'static str) -> Command {
+    Command::new(name)
+        .disable_help_flag(true)
+        .disable_version_flag(true)
+        .arg(rest())
+}
+
 /// Routes argv to a command. Anything this parser rejects runs the original, so it never
 /// has to match every way the original accepts its arguments.
 pub fn command() -> Command {
     Command::new(ROOT)
         .disable_help_flag(true)
         .disable_version_flag(true)
+        .subcommand(passthrough_subcommand("ident"))
+        .subcommand(passthrough_subcommand("scan"))
+        .subcommand(passthrough_subcommand("info"))
         .arg(rest())
 }
