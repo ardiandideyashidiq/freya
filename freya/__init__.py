@@ -1,0 +1,28 @@
+# SPDX-License-Identifier: MIT
+"""
+freya - RE toolkit for Transsion (itel/Tecno/Infinix) firmware dumps.
+
+Scope is your own device, your own dump. Two jobs.
+
+  1. asset layer   find encrypted blobs, pin the cipher, recover a static
+                   key when one exists, decrypt once the key is known.
+  2. kernel layer  Transsion ships no public source for its GKI kernels.
+                   pull what bringup actually needs straight out of the
+                   boot image instead symtab, ikconfig, KMI hook surface.
+
+    dump/
+      bootRE/boot.elf -----> bringup.symbols()  kallsyms replacement
+      bootRE/ikconfig -----> bringup.config()   LTO/CFI/KMI flags
+      vendor/lib64/*.so ---> hunt.analyze()      EVP call sites, keys
+      product/etc/*.xenc -> decrypt.xenc()       once key is known
+
+Module map.
+    ident    header + entropy -> file type, encrypted or not
+    scan     walk a dump tree, flag encrypted blobs and crypto ELFs
+    hunt     static aarch64 crawl of vendor .so, EVP sites, key origin
+    decrypt  AES/RC4/XOR backends, Transsion envelope unwrap
+    verify   plaintext sniff, confirms a decrypt actually landed
+    bringup  ikconfig + ELF symtab -> kernel bringup report
+    native   ctypes bridge to native/fast.c, falls back to pure python
+"""
+__version__ = "0.1.0"
