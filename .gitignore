@@ -4,3 +4,6 @@ native/fast.dll
 native/*.so
 native/*.dylib
 *.dec
+/dump/
+*.kallsyms
+*.dts

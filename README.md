@@ -34,7 +34,15 @@ freya drops to a pure python fallback and keeps working, just slower.
 ```sh
 pip install -r requirements.txt
 sh native/build.sh          builds native/fast.dll, or .so, or .dylib
-python tests/test_smoke.py  7 checks, no dump required
+python tests/test_smoke.py  checks pass, no dump required
+```
+
+Firmware dumps do not belong in this repo. Clone your own stock dump into
+`dump/` at the project root (ignored by git), then point every command at
+it, e.g. `python -m freya scan dump --encrypted-only`.
+
+```sh
+git clone <your-dump-repo> dump
 ```
 
 ## kernel bringup
