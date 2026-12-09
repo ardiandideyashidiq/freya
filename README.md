@@ -126,11 +126,36 @@ site so the next step (pulling the key off a live device) has a target.
 | `*.xenc` (lucid/PowerXtend) | none | AES-128-CBC, device key |
 | `*_encry.mnn` (easypic AI models) | 0x30 byte header, then ciphertext | AES, key TBD |
 
+## kernel modules
+
+```sh
+python -m freya mods dump
+python -m freya mods dump --fw
+```
+
+Reads `.modinfo` of every `.ko` under the dir: DT compatibles (from the
+`of:N*T*C` aliases), deps, requested firmware and vermagic.
+
+```
+vermagic 5.10.237-android12-9-gf280f42a626b-dirty SMP preempt ...  (404 modules)
+
+focaltech_ft8057s_spi  FocalTech Touchscreen Driver
+    of:  focaltech,fts adaptive-touchscreen
+    dep: adaptive-ts mediatek-drm
+```
+
+The vermagic names the KMI branch (`android12-9` is android12-5.10), so
+it says which GKI can boot these modules unchanged. `--fw` lists only
+modules that declare `MODULE_FIRMWARE()`. Vendor modules mostly skip
+that macro and name the file in code, so an empty list is not proof
+of no firmware. `freya strings <ko> -f .bin` is the next place to look,
+names are often built at runtime (`%s%s.bin` in the FocalTech .ko).
+
 ## device tree
 
 ```sh
 python -m freya dts dump/vendor_dtbimg/*.dtb --compat
-python -m freya dts dump/dtbo/*.dtb --linux ~/linux
+python -m freya dts dump/dtbo/*.dtb --linux ~/linux --mods dump
 ```
 
 Decompiles a `.dtb` with `dtc` (must be on PATH) and lists every distinct
@@ -149,6 +174,22 @@ those are BSP-only nodes (`tran,*`, MTK debug and AEE glue) that a
 mainline tree drops rather than ports. Devices hide behind vendor
 names too: the stock overlay calls the LCD bias chip `mediatek,i2c_lcd_bias`, while
 the part (OCP2131) speaks the `ti,tps65132` register map.
+
+`--mods` adds the stock module that drives each compatible, read from
+the module aliases. `-` means no module claims it: built into the
+kernel, or a node the BSP never binds.
+
+```
+  VENDOR   1  focaltech,fts                             focaltech_ft8057s_spi
+  VENDOR   1  ft8057s,hdp,dsi,vdo,dpt,ctc,120hz,s666ln  ft8057s_hdp_dsi_vdo_dpt_ctc_120hz_s666ln
+  VENDOR   1  omnivision,tcm-spi                        omnivision_td4160
+  bound    1  southchip,sc8950                          sc8950
+  VENDOR   1  td4160,hdp,dsi,vdo,lce,hkc,120hz,s666ln   td4160_hdp_dsi_vdo_lce_hkc_120hz_s666ln
+```
+
+That one table turns up the second panel source on the RS4 (TD4160 with
+an OmniVision touch controller next to the FT8057S), and names the .ko
+to feed `freya panel` for each.
 
 ## bootloader (MediaTek)
 
@@ -233,7 +274,7 @@ not. The trade-off is that it does not follow branches:
 ## layout
 
 ```
-freya/      ident, scan, hunt, decrypt, verify, bringup, dts, lk, panel, native, cli
+freya/      ident, scan, hunt, decrypt, verify, mods, bringup, dts, lk, panel, native, cli
 native/     fast.c + build.sh
 tests/      self-contained smoke checks
 ```

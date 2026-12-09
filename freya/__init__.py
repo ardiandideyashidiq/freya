@@ -22,6 +22,7 @@ Module map.
     hunt     static aarch64 crawl of vendor .so, EVP sites, key origin
     decrypt  AES/RC4/XOR backends, Transsion envelope unwrap
     verify   plaintext sniff, confirms a decrypt actually landed
+    mods     .ko inventory: DT compatibles, deps, firmware, vermagic
     bringup  ikconfig + ELF symtab -> kernel bringup report
     dts      dtb decompile, compatible inventory vs mainline bindings
     lk       MTK LK images, LCM_setting_table panel init tables

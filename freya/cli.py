@@ -10,6 +10,7 @@
     freya dts    <dtb|dts>...      decompile and list compatible strings
     freya lk     <lk.img>          MTK packed images + LK panel init tables
     freya panel  <ko> [func]       DSI/GPIO/delay sequence of a panel .ko
+    freya mods   <dir>             .ko inventory: DT compatibles, deps, firmware, vermagic
 """
 from __future__ import annotations
 
@@ -18,7 +19,8 @@ import json
 import os
 import sys
 
-from . import __version__, bringup, decrypt, dts, hunt, ident, lk, native, panel, scan, verify
+from . import (__version__, bringup, decrypt, dts, hunt, ident, lk, mods, native,
+               panel, scan, verify)
 
 
 def _read(path: str) -> bytes:
@@ -124,16 +126,19 @@ def _cmd_bringup(a) -> int:
 
 def _cmd_dts(a) -> int:
     bound = dts.mainline_compatibles(a.linux) if a.linux else None
+    drivers = mods.by_compat(mods.scan(a.mods)) if a.mods else None
     for path in a.files:
         dts_path = path
         if path.endswith(".dtb"):
             dts_path = dts.decompile(path)
             print(f"{path} -> {dts_path}")
-        if a.compat or bound is not None:
+        if a.compat or bound is not None or drivers is not None:
             rows = dts.compatibles(dts_path)
+            width = max((len(c.string) for c in rows), default=0)
             for c in rows:
                 tag = "" if bound is None else "bound  " if c.string in bound else "VENDOR "
-                print(f"  {tag}{c.count:3d}  {c.string}")
+                ko = "" if drivers is None else "  " + ",".join(drivers.get(c.string, ["-"]))
+                print(f"  {tag}{c.count:3d}  {c.string:<{width}}{ko}".rstrip())
             if bound is not None:
                 vendor = sum(c.string not in bound for c in rows)
                 print(f"{vendor} of {len(rows)} compatible(s) have no mainline binding",
@@ -168,6 +173,24 @@ def _cmd_panel(a) -> int:
         return 0
     for s in panel.trace(a.ko, a.func):
         print(s)
+    return 0
+
+
+def _cmd_mods(a) -> int:
+    found = mods.scan(a.dir)
+    for magic in sorted({m.vermagic for m in found}):
+        print(f"vermagic {magic}  ({sum(m.vermagic == magic for m in found)} modules)")
+    print()
+    for m in found:
+        if a.fw and not m.firmware:
+            continue
+        print(f"{m.name}  {m.description}".rstrip())
+        if m.compats:
+            print(f"    of:  {' '.join(m.compats)}")
+        if m.firmware:
+            print(f"    fw:  {' '.join(m.firmware)}")
+        if m.depends and not a.fw:
+            print(f"    dep: {' '.join(m.depends)}")
     return 0
 
 
@@ -222,6 +245,8 @@ def build_parser() -> argparse.ArgumentParser:
     s.add_argument("--compat", action="store_true", help="list compatible strings")
     s.add_argument("--linux", metavar="TREE",
                    help="mainline checkout: tag each compatible bound or VENDOR")
+    s.add_argument("--mods", metavar="DIR",
+                   help="stock module dir: name the .ko that drives each compatible")
     s.set_defaults(fn=_cmd_dts)
 
     s = sub.add_parser("lk", help="MTK LK/bl2_ext images and panel init tables")
@@ -233,6 +258,11 @@ def build_parser() -> argparse.ArgumentParser:
     s.add_argument("ko")
     s.add_argument("func", nargs="?", help="function to trace; omit to list them")
     s.set_defaults(fn=_cmd_panel)
+
+    s = sub.add_parser("mods", help="kernel module inventory from .modinfo")
+    s.add_argument("dir", help="any dir holding .ko files, e.g. the dump root")
+    s.add_argument("--fw", action="store_true", help="only modules that request firmware")
+    s.set_defaults(fn=_cmd_mods)
 
     return p
 

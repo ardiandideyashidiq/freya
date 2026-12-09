@@ -118,6 +118,19 @@ def test_dts_mainline_compatibles():
         assert "tran,usb_switch" not in dts.mainline_compatibles(root)
 
 
+def test_mods_parse_modinfo():
+    from freya import mods
+    raw = b"\0".join([
+        b"alias=of:N*T*Cfocaltech,fts", b"alias=of:N*T*Cfocaltech,ftsC*",
+        b"alias=i2c:fts", b"depends=adaptive-ts,mediatek-drm", b"firmware=fw.bin",
+        b"name=focaltech_ft8057s_spi", b"vermagic=5.10.237-android12-9 SMP"])
+    m = mods.parse(raw, mods.Module("x", "x.ko"))
+    assert m.name == "focaltech_ft8057s_spi" and m.compats == ["focaltech,fts"]
+    assert m.depends == ["adaptive-ts", "mediatek-drm"] and m.firmware == ["fw.bin"]
+    twin = mods.Module("focaltech_ft8057s_spi", "y.ko", compats=["focaltech,fts"])
+    assert mods.by_compat([m, twin]) == {"focaltech,fts": ["focaltech_ft8057s_spi"]}
+
+
 def _run():
     fns = [v for k, v in sorted(globals().items()) if k.startswith("test_")]
     for fn in fns:
