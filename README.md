@@ -1,5 +1,9 @@
 # freya
 
+[![commits](https://img.shields.io/github/commit-activity/t/putraaxzy/freya?style=flat-square&label=commits&color=000)](https://github.com/putraaxzy/freya/commits/main)
+[![contributors](https://img.shields.io/github/contributors/putraaxzy/freya?style=flat-square&color=000)](CONTRIBUTING.md)
+[![license](https://img.shields.io/github/license/putraaxzy/freya?style=flat-square&color=000)](LICENSE)
+
 RE toolkit for Transsion (itel / Tecno / Infinix) firmware dumps, built for
 your own device and your own dump. Nothing is tied to one model: the asset
 and kernel layers work on any Transsion dump, the bootloader and panel
@@ -22,6 +26,14 @@ scan vendor/                 2.21s   1.35s
 lk  (2.4 MiB)                0.58s   0.42s
 strings (300 vendor .so)     3.06s   0.59s   in-process, no start
 ```
+
+## contributors
+
+<a href="CONTRIBUTING.md"><img src="docs/contributors.svg" alt="contributors"/></a>
+
+Patches for any Transsion device are welcome, see
+[CONTRIBUTING.md](CONTRIBUTING.md). LLM help is fine with an `Assisted-by`
+trailer. Firmware, dumps and keys never go in the repo.
 
 ## first hour on a new dump
 
@@ -359,8 +371,9 @@ not. The trade-off is that it does not follow branches:
 
 ```
 freya/      ident, scan, hunt, decrypt, verify, info, hals, blobs, mods, bringup, dts, lk, panel, native, cli
-native/     fast.c + build.sh
+native/     C core, one file per job + build.sh
 tests/      self-contained smoke checks
+docs/       README figures
 ```
 
 ## scope
