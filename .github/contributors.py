@@ -1,5 +1,5 @@
 # SPDX-License-Identifier: MIT
-# Draw docs/contributors.svg from the GitHub contributors API.
+# Draw docs/contributors.svg from the commit list of the default branch.
 import base64
 import json
 import os
@@ -38,7 +38,23 @@ def card(i, u, top):
 		f'<rect x="{x - 40}" y="{y + AV + 50}" width="{80 * share:.1f}" height="3" rx="1.5" fill="#000"/></a>')
 
 
-users = [u for u in json.loads(get(f"https://api.github.com/repos/{REPO}/contributors?per_page=100")[0]) if u["type"] == "User"]
+def tally():
+	# the contributors endpoint is cached for hours, the commit list is not
+	users, page = {}, 1
+	while True:
+		batch = json.loads(get(f"https://api.github.com/repos/{REPO}/commits?per_page=100&page={page}")[0])
+		for c in batch:
+			a = c.get("author")
+			if not a or a["type"] != "User":
+				continue
+			u = users.setdefault(a["login"], dict(a, contributions=0))
+			u["contributions"] += 1
+		if len(batch) < 100:
+			return sorted(users.values(), key=lambda u: (-u["contributions"], u["login"]))
+		page += 1
+
+
+users = tally()
 top = max(u["contributions"] for u in users)
 w = min(len(users), PER_ROW) * CARD
 h = ((len(users) - 1) // PER_ROW + 1) * 150
