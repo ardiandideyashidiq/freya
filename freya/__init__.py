@@ -23,6 +23,7 @@ Module map.
     decrypt  AES/RC4/XOR backends, Transsion envelope unwrap
     verify   plaintext sniff, confirms a decrypt actually landed
     bringup  ikconfig + ELF symtab -> kernel bringup report
+    lk       MTK LK images, LCM_setting_table panel init tables
     native   ctypes bridge to native/fast.c, falls back to pure python
 """
 __version__ = "0.1.0"

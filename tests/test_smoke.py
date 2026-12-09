@@ -71,6 +71,30 @@ def test_dts_compatibles(tmp_path=None):
         os.unlink(path)
 
 
+def _lcm(cmd, params=b""):
+    import struct
+    return struct.pack("<IB", cmd, len(params)).ljust(5, b"\0") + params.ljust(123, b"\0")
+
+
+def test_lk_parts_and_lcm_table():
+    import struct
+    from freya import lk
+    rows = [_lcm(0x00, b"\x00"), _lcm(0xff, b"\x80\x57\x01"), _lcm(0x11),
+            _lcm(lk.DELAY)[:4] + bytes([90]) + bytes(123)]
+    rows += [_lcm(0x51, b"\x00\x00")] * 6 + [_lcm(lk.END)]
+    payload = bytes(64) + b"".join(rows)
+    hdr = struct.pack("<II32sI", lk.MTK_MAGIC, len(payload), b"lk", 0xffffffff)
+    img = hdr.ljust(lk.HDR_SIZE, b"\xff") + payload
+
+    parts = lk.parts(img)
+    assert [(p.name, p.size) for p in parts] == [("lk", len(payload))]
+    tables = lk.lcm_tables(img)
+    assert len(tables) == 1 and lk.owner(parts, tables[0].offset) == "lk"
+    text = [str(c) for c in tables[0].cmds]
+    assert text[:4] == ["dcs 00 00", "gen ff 80 57 01", "dcs 11", "delay 90 ms"]
+    assert len(text) == 10
+
+
 def _run():
     fns = [v for k, v in sorted(globals().items()) if k.startswith("test_")]
     for fn in fns:

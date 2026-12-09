@@ -139,10 +139,40 @@ compatible strings out of the base MT6789 platform tree, most of them
 standard arm/mediatek bindings, the rest are vendor-only and would need
 a binding written before any of this goes near a mainline devicetree.
 
+## bootloader (MediaTek)
+
+```sh
+python -m freya lk dump/lk.img
+python -m freya lk dump/lk.img --summary
+```
+
+Lists the images packed into an LK partition or a bl2_ext bundle (`lk`,
+`bl2_ext`, `aee`, `lk_main_dtb`, `cert1`/`cert2`), each behind a 512 byte
+header with magic `0x58881688`, then dumps every `LCM_setting_table` it
+finds. That table is the panel init sequence LK sends before the kernel
+loads, so a mainline panel driver can take it from the stock bootloader
+instead of guessing.
+
+```c
+struct LCM_setting_table {
+	u32 cmd;            /* 0xfffc delay, 0xfffd end */
+	u8  count;          /* param count, or ms for a delay */
+	u8  para_list[123];
+};                      /* 128 bytes per entry */
+```
+
+Tables are found by shape, runs of valid 128 byte entries, not by end
+marker: stock tables often stop on a zeroed slot because the caller
+passes the element count. Each line prints as `dcs` or `gen`, following
+MTK `DSI_set_cmdq_V2`, which sends any command byte above `0xaf` as a
+generic write. Expect one copy per packed image (`lk`, `bl2_ext`, `aee`).
+
+Unisoc devices do not boot through LK, so `lk` does not apply there.
+
 ## layout
 
 ```
-freya/      ident, scan, hunt, decrypt, verify, bringup, dts, native, cli
+freya/      ident, scan, hunt, decrypt, verify, bringup, dts, lk, native, cli
 native/     fast.c + build.sh
 tests/      self-contained smoke checks
 ```

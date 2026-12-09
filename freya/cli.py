@@ -8,6 +8,7 @@
     freya decrypt <file> ...       decrypt with a known key, or try fallbacks
     freya bringup <ikconfig> [elf] kernel config + symtab report for bringup
     freya dts    <dtb|dts>...      decompile and list compatible strings
+    freya lk     <lk.img>          MTK packed images + LK panel init tables
 """
 from __future__ import annotations
 
@@ -16,7 +17,7 @@ import json
 import os
 import sys
 
-from . import __version__, bringup, decrypt, dts, hunt, ident, native, scan, verify
+from . import __version__, bringup, decrypt, dts, hunt, ident, lk, native, scan, verify
 
 
 def _read(path: str) -> bytes:
@@ -132,6 +133,26 @@ def _cmd_dts(a) -> int:
     return 0
 
 
+def _cmd_lk(a) -> int:
+    data = _read(a.image)
+    parts = lk.parts(data)
+    for p in parts:
+        print(p)
+    if not parts:
+        print("no MTK image header (0x58881688), scanning the whole file")
+    tables = lk.lcm_tables(data)
+    for t in tables:
+        print()
+        print(f"LCM_setting_table @ {t.offset:#x} in {lk.owner(parts, t.offset)}, "
+              f"{len(t.cmds)} entries")
+        if not a.summary:
+            for c in t.cmds:
+                print(f"  {c}")
+    if not tables:
+        print("no LCM_setting_table found")
+    return 0
+
+
 def build_parser() -> argparse.ArgumentParser:
     p = argparse.ArgumentParser(prog="freya", description=__doc__,
                                 formatter_class=argparse.RawDescriptionHelpFormatter)
@@ -182,6 +203,12 @@ def build_parser() -> argparse.ArgumentParser:
     s.add_argument("files", nargs="+")
     s.add_argument("--compat", action="store_true", help="list compatible strings")
     s.set_defaults(fn=_cmd_dts)
+
+    s = sub.add_parser("lk", help="MTK LK/bl2_ext images and panel init tables")
+    s.add_argument("image", help="lk.img, lk partition dump, or a bl2_ext bundle")
+    s.add_argument("--summary", action="store_true", help="table offsets only")
+    s.set_defaults(fn=_cmd_lk)
+
     return p
 
 
