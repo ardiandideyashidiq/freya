@@ -7,3 +7,4 @@ native/*.dylib
 /dump/
 *.kallsyms
 *.dts
+.venv/

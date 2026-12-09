@@ -1,0 +1,23 @@
+[project]
+name = "freya"
+version = "0.1.0"
+description = "RE toolkit for Transsion (itel / Tecno / Infinix) and MediaTek firmware dumps"
+readme = "README.md"
+license = "MIT"
+requires-python = ">=3.10"
+dependencies = [
+    "pycryptodome>=3.20",
+    "pyelftools>=0.31",
+    "capstone>=5.0",
+]
+
+[project.scripts]
+freya = "freya.cli:main"
+
+[build-system]
+requires = ["uv_build>=0.8,<1.0"]
+build-backend = "uv_build"
+
+[tool.uv.build-backend]
+module-name = "freya"
+module-root = ""
