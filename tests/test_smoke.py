@@ -168,6 +168,35 @@ def test_info_table_per_partition():
         assert rows == {"ro.build.version.sdk": {"system": "33", "vendor": "31"}}
 
 
+def _write(root, rel, text):
+    path = os.path.join(root, *rel.split("/"))
+    os.makedirs(os.path.dirname(path), exist_ok=True)
+    with open(path, "w") as f:
+        f.write(text)
+
+
+def test_hals_manifest_rc_and_match():
+    import tempfile
+    from freya import hals
+    with tempfile.TemporaryDirectory() as root:
+        _write(root, "vendor/etc/vintf/manifest/android.hardware.boot@1.2.xml",
+               '<manifest version="1.0" type="device"><hal format="hidl">'
+               "<name>android.hardware.boot</name><transport>hwbinder</transport>"
+               "<fqname>@1.2::IBootControl/default</fqname></hal></manifest>")
+        _write(root, "vendor/etc/init/boot.rc",
+               "service boot-hal-1-2 /vendor/bin/hw/android.hardware.boot@1.2-service\n"
+               "    interface android.hardware.boot@1.0::IBootControl default\n"
+               "service health /vendor/bin/hw/android.hardware.health@2.1-service\n")
+        (h,) = hals.manifests(root)
+        assert str(h) == "hidl  android.hardware.boot@1.2  IBootControl/default"
+        svcs = hals.services(root)
+        served, exact = hals.serving(h, svcs)
+        assert exact and [s.name for s in served] == ["boot-hal-1-2"]
+        health = hals.Hal("hidl", "android.hardware.health", ["2.1"], [], "x/manifest.xml")
+        served, exact = hals.serving(health, svcs)
+        assert not exact and [s.name for s in served] == ["health"]
+
+
 def _run():
     fns = [v for k, v in sorted(globals().items()) if k.startswith("test_")]
     for fn in fns:

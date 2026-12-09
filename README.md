@@ -47,6 +47,7 @@ strings (300 vendor .so)     3.06s   0.59s   in-process, no start
 
 ```sh
 python -m freya info dump                     what is this device, really
+python -m freya hals dump                     which HALs the vendor serves, from which binary
 python -m freya mods dump --fw                which blobs the kernel side loads
 python -m freya dts dump/dtbo/*.dtb --linux ~/linux --mods dump
 python -m freya scan dump --encrypted-only    what the vendor locked up
@@ -173,6 +174,35 @@ collapse to one line, keys that differ list each partition. The
 differences are the point: brand, SDK, security patch and fingerprint
 often disagree between system, vendor and product on Transsion builds,
 since vendor stays on the launch release while system gets updated.
+
+## vendor HALs
+
+```sh
+python -m freya hals dump
+```
+
+Every HAL in the vendor and odm VINTF manifests, with the init service
+that serves it. The mark says how the link was made:
+
+```
+= hidl  android.hardware.boot@1.2  IBootControl/default
+      /vendor/bin/hw/android.hardware.boot@1.2-service
+~ hidl  android.hardware.health@2.1  IHealth/default
+      /vendor/bin/hw/android.hardware.health@2.1-service
+  hidl  android.hardware.audio.effect@7.0  IEffectsFactory/default
+      -
+```
+
+- `=` an rc `interface` line, or a manifest fragment and rc file pair,
+  names this HAL. Exact.
+- `~` the service binary is named after the HAL. A guess, a good one.
+- blank: no service found. Usually passthrough (loaded into another
+  process, `audio.effect` lives inside the audio service) or a binary
+  that serves several HALs under one name.
+
+On the itel RS4 dump 58 of 91 HALs resolve. The list is also the
+checklist for a GSI or ROM port: every `vendor.transsion.*` and
+`vendor.mediatek.*` entry is a HAL some vendor app or service expects.
 
 ## kernel modules
 
@@ -322,7 +352,7 @@ not. The trade-off is that it does not follow branches:
 ## layout
 
 ```
-freya/      ident, scan, hunt, decrypt, verify, info, mods, bringup, dts, lk, panel, native, cli
+freya/      ident, scan, hunt, decrypt, verify, info, hals, mods, bringup, dts, lk, panel, native, cli
 native/     fast.c + build.sh
 tests/      self-contained smoke checks
 ```

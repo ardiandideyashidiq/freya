@@ -12,6 +12,7 @@
     freya panel  <ko> [func]       DSI/GPIO/delay sequence of a panel .ko
     freya info   <dump>            device identity, one prop per row, one partition per column
     freya mods   <dir>             .ko inventory: DT compatibles, deps, firmware, vermagic
+    freya hals   <dump>            vendor HALs from VINTF, and the binary serving each
 """
 from __future__ import annotations
 
@@ -20,7 +21,7 @@ import json
 import os
 import sys
 
-from . import (__version__, bringup, decrypt, dts, hunt, ident, info, lk, mods, native,
+from . import (__version__, bringup, decrypt, dts, hals, hunt, ident, info, lk, mods, native,
                panel, scan, verify)
 
 
@@ -207,6 +208,17 @@ def _cmd_mods(a) -> int:
     return 0
 
 
+def _cmd_hals(a) -> int:
+    svcs = hals.services(a.dump)
+    for h in hals.manifests(a.dump):
+        served, exact = hals.serving(h, svcs)
+        mark = " " if not served else "=" if exact else "~"
+        bins = " ".join(sorted({s.binary for s in served})) or "-"
+        print(f"{mark} {h}")
+        print(f"      {bins}")
+    return 0
+
+
 def build_parser() -> argparse.ArgumentParser:
     p = argparse.ArgumentParser(prog="freya", description=__doc__,
                                 formatter_class=argparse.RawDescriptionHelpFormatter)
@@ -276,6 +288,10 @@ def build_parser() -> argparse.ArgumentParser:
     s.add_argument("dir", help="any dir holding .ko files, e.g. the dump root")
     s.add_argument("--fw", action="store_true", help="only modules that request firmware")
     s.set_defaults(fn=_cmd_mods)
+
+    s = sub.add_parser("hals", help="vendor HALs and the binaries serving them")
+    s.add_argument("dump")
+    s.set_defaults(fn=_cmd_hals)
 
     s = sub.add_parser("info", help="device identity across partitions")
     s.add_argument("dump")

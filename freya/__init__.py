@@ -23,6 +23,7 @@ Module map.
     decrypt  AES/RC4/XOR backends, Transsion envelope unwrap
     verify   plaintext sniff, confirms a decrypt actually landed
     info     build.prop identity, one partition per column
+    hals     VINTF HALs and the init service serving each
     mods     .ko inventory: DT compatibles, deps, firmware, vermagic
     bringup  ikconfig + ELF symtab -> kernel bringup report
     dts      dtb decompile, compatible inventory vs mainline bindings
