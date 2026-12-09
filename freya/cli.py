@@ -37,7 +37,8 @@ def _cmd_scan(a) -> int:
         print(f"{flag} {r.entropy:5.2f} {r.size:>12} {r.label:<20} {r.path}"
               + (f"  # {r.note}" if r.note else ""))
     libs = scan.crypto_libs(records)
-    print(f"\n{len(enc)} encrypted candidate(s), {len(records)} file(s), "
+    print(file=sys.stderr)
+    print(f"{len(enc)} encrypted candidate(s), {len(records)} file(s), "
           f"{len(libs)} ELF(s). Run `freya hunt` on the vendor libraries.",
           file=sys.stderr)
     return 0
@@ -108,10 +109,12 @@ def _cmd_bringup(a) -> int:
         syms = bringup.symbols(a.elf)
         out = a.out or (a.elf + ".kallsyms")
         n = bringup.write_kallsyms(syms, out)
-        print(f"\nwrote {n} symbols -> {out} (use when /proc/kallsyms is stripped)")
+        print()
+        print(f"wrote {n} symbols -> {out} (use when /proc/kallsyms is stripped)")
         if a.hooks:
             hooks = bringup.vendor_hooks(syms)
-            print(f"\nvendor hook surface ({len(hooks)}):")
+            print()
+            print(f"vendor hook surface ({len(hooks)}):")
             for h in hooks:
                 print(f"  {h}")
     return 0

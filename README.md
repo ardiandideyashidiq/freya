@@ -50,9 +50,11 @@ git clone <your-dump-repo> dump
 Transsion devices ship a GKI kernel with no matching public source tree.
 `/proc/kallsyms` on the device is usually scrambled or empty, and the dump
 tool's own `bootRE/kernel_kallsyms.txt` is routinely a 0 byte placeholder.
-What survives almost every time is `bootRE/boot.elf`, a vmlinux rebuilt
-from Image.gz, and its `.symtab` is untouched because kptr_restrict hides
-the *runtime* table, not link-time symbols.
+What survives almost every time is `bootRE/boot.elf`. Image.gz carries no
+ELF symbol table, but it does carry the compressed kallsyms table the
+kernel itself reads at runtime. Tools like vmlinux-to-elf decode that table
+and write it back out as `.symtab`. kptr_restrict only hides addresses in
+`/proc/kallsyms` on a running device, the table inside the image is intact.
 
 ```sh
 python -m freya bringup dump/bootRE/ikconfig dump/bootRE/boot.elf --hooks
@@ -65,12 +67,15 @@ exported symbol table was trimmed to the GKI allowlist
 straight off the ELF (loads into IDA, Ghidra, gdb) even on a device that
 never exposed one. `--hooks` lists every `trace_android_vh_*` / `rvh_*`
 compiled into that build, the attach points a closed vendor module is
-meant to use instead of patching core kernel code directly. A `vh` hook
-runs atomic and must not sleep, an `rvh` hook may sleep. Check this list
-before assuming a code path is safe for a vendor hook to block in.
+meant to use instead of patching core kernel code directly. Whether a
+hook may sleep depends on its call site, not on vh vs rvh: a `vh` probe
+runs under the tracepoint's preempt-disabled section, and many `rvh`
+hooks (scheduler ones such as `rvh_select_task_rq_fair`) run under a
+raw spinlock, `p->pi_lock` in that case. Read the caller in the matching
+ACK source before blocking in one.
 
-On the itel RS4 dump this recovered 142843 named symbols out of a kernel
-whose kallsyms file was empty, no decompile needed to get there.
+On an itel RS4 (MT6789) dump this recovered 142843 named symbols out of
+a kernel whose kallsyms file was empty, no decompile needed to get there.
 
 ## asset layer
 

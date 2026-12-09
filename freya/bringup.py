@@ -49,13 +49,7 @@ class ConfigReport:
 
 
 def symbols(elf_path: str) -> list[Symbol]:
-    """
-    Pull every named symbol out of boot.elf's .symtab.
-
-    Fallback for devices where /proc/kallsyms is empty or address-scrambled.
-    The symtab in the reconstructed ELF was never subject to kptr_restrict.
-    It is link-time metadata, kptr_restrict only hides the runtime table.
-    """
+    """Named symbols of boot.elf, which vmlinux-to-elf rebuilt from the kallsyms table inside Image."""
     from elftools.elf.elffile import ELFFile
 
     out: list[Symbol] = []
@@ -89,15 +83,7 @@ def write_kallsyms(syms: list[Symbol], out_path: str) -> int:
 
 
 def vendor_hooks(syms: list[Symbol]) -> list[str]:
-    """
-    List every trace_android_vh_*/rvh_* hook compiled into this kernel.
-
-    These are the only legal attach points for a closed vendor module
-    under GKI. A vh hook runs in atomic context and must not sleep, an
-    rvh hook may sleep. Grep this list before touching a code path and
-    you know up front whether vendor code can block there at all. See
-    AGENTS.md section 3.2 for the matching mining rule.
-    """
+    """Every trace_android_vh_*/rvh_* hook compiled into this kernel."""
     seen = {s.name for s in syms if s.name.startswith("trace_android_")}
     return sorted(seen)
 
